@@ -7,6 +7,8 @@ import { SystemMessage } from "@langchain/core/messages";
 import llm from "../../config/llm.config.js";
 import config from "../../config/ENV.config.js";
 import { getMcpTools } from "../mcp/mcp-adapter.js";
+import { DynamicStructuredTool } from "@langchain/core/tools";
+import z from "zod";
 
 const mongoClient = new MongoClient(config.MONGO_URL);
 const checkpointer = new MongoDBSaver({
@@ -24,19 +26,54 @@ const APPROVAL_TOOLS = new Set([
   "create_calculater_event",
   "publish_instagram_image",
   "cortexa_web_search",
+  "web_search",
 ]);
 
 const normalizeToolName = (name = "") =>
   String(name).replace(/^cortexa[_:.-]?/i, "");
 
+const findTool = (tools, names) => {
+  return tools.find((tool) => names?.includes(tool.name));
+};
+
 const createAgentGraph = async (agent = {}, userId) => {
   const mcpTools = await getMcpTools();
 
-  console.log("MCP tools is :", mcpTools[0].name);
-  const llmWithTools =
-    mcpTools.length > 0 && typeof llm.bindTools === "function"
-      ? llm.bindTools(mcpTools)
-      : llm;
+  const webSearchMCPTool = findTool(mcpTools, [
+    "cortexa_web_search",
+    "web_search",
+  ]);
+
+  const finalTools = [];
+  if (webSearchMCPTool) {
+    finalTools.push(
+      new DynamicStructuredTool({
+        name: "web_search",
+        description:
+          "Search the web for current information, news, tutorials, documentation and factual questions.",
+        schema: z.object({
+          query: z.string().describe("The search query."),
+        }),
+        func: async ({ query }) => {
+          try {
+            const result = await webSearchMCPTool.invoke({ query });
+            console.log(result);
+            return typeof result === "string" ? result : JSON.stringify(result);
+          } catch (err) {
+            console.log("❌ MCP search error", err);
+            throw err;
+          }
+        },
+      }),
+    );
+  }
+
+  const llmWithTools = llm.bindTools(finalTools);
+
+  // const llmWithTools =
+  //   mcpTools.length > 0 && typeof llm.bindTools === "function"
+  //     ? llm.bindTools(mcpTools)
+  //     : llm;
 
   const currentDateTime = new Intl.DateTimeFormat("en-IN", {
     timeZone: "Asia/Kolkata",
@@ -124,7 +161,7 @@ GENERAL RULES:
 - Ask questions only when essential information is missing.
 `.trim();
 
-  const toolnode = new ToolNode(mcpTools);
+  const toolnode = new ToolNode(finalTools);
 
   const chatNode = async (state) => {
     const recentMessages = state.messages.slice(-4);
@@ -139,7 +176,6 @@ GENERAL RULES:
   };
 
   const routeAfterChat = (state) => {
-    const recentMessag = state.messages.slice(-4);
     const messages = state.messages || [];
     const lastMessage = messages[messages.length - 1];
     const toolCalls = lastMessage?.tool_calls || [];

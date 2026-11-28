@@ -2,7 +2,6 @@ import { HumanMessage } from "@langchain/core/messages";
 import Graph from "../services/chatGraph.js";
 import Agent from "../models/agent.model.js";
 import createAgentGraph from "../services/graph/agent.graph.js";
-import { success } from "zod";
 
 const chat = async (req, res) => {
   try {
@@ -66,6 +65,7 @@ const agentChat = async (req, res) => {
       },
       {
         configurable: { thread_id: threadId },
+        recursionLimit: 5,
       },
     );
 
