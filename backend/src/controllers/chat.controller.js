@@ -79,7 +79,7 @@ const agentChat = async (req, res) => {
     console.log(err.message);
     return res.status(500).json({
       success: false,
-      message: "Error in agent graph controller.",
+      message: `Error in Invoke the agent ${err.massage}`,
     });
   }
 };
