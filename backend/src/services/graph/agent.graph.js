@@ -19,11 +19,20 @@ const SENSITIVE_TOOLS = new Set([
   "web_search",
 ]);
 
+const APPROVAL_TOOLS = new Set([
+  "send_email",
+  "create_calculater_event",
+  "publish_instagram_image",
+  "cortexa_web_search",
+]);
+
 const normalizeToolName = (name = "") =>
   String(name).replace(/^cortexa[_:.-]?/i, "");
 
 const createAgentGraph = async (agent = {}, userId) => {
   const mcpTools = await getMcpTools();
+
+  console.log("MCP tools is :", mcpTools[0].name);
   const llmWithTools =
     mcpTools.length > 0 && typeof llm.bindTools === "function"
       ? llm.bindTools(mcpTools)
@@ -118,9 +127,11 @@ GENERAL RULES:
   const toolnode = new ToolNode(mcpTools);
 
   const chatNode = async (state) => {
+    const recentMessages = state.messages.slice(-4);
+
     const response = await llmWithTools.invoke([
       new SystemMessage(systemPrompt),
-      ...(state.messages || []),
+      ...(recentMessages || []),
     ]);
     return {
       messages: [response],
@@ -128,6 +139,7 @@ GENERAL RULES:
   };
 
   const routeAfterChat = (state) => {
+    const recentMessag = state.messages.slice(-4);
     const messages = state.messages || [];
     const lastMessage = messages[messages.length - 1];
     const toolCalls = lastMessage?.tool_calls || [];
@@ -136,11 +148,15 @@ GENERAL RULES:
       return "__end__";
     }
 
-    const requiresApproval = toolCalls.some((tc) =>
-      SENSITIVE_TOOLS.has(normalizeToolName(tc.name)),
-    );
+    // const requiresApproval = toolCalls.some((tc) =>
+    //   SENSITIVE_TOOLS.has(normalizeToolName(tc.name)),
+    // );
 
+    const requiresApproval = toolCalls.some((call) => {
+      APPROVAL_TOOLS.has(call.name);
+    });
     return requiresApproval ? "ActionApprovalNode" : "toolNode";
+    // return requiresApproval ? "ActionApprovalNode" : "toolNode";
   };
 
   const actionApprovalNode = async (state) => {

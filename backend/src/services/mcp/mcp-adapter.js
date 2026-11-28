@@ -13,12 +13,12 @@ const adapter = new MCPAdapter({
       transport: "stdio",
       command: process.execPath,
       args: [serverPath],
-      // env: { ...process.env, TAVILY_API_KEY: config.TAVILY_API_KEY },
+      env: { ...process.env, TAVILY_API_KEY: config.TAVILY_API_KEY },
     },
   },
 });
 
 export const getMcpTools = async () => {
   const tools = await adapter.listTools();
-  return tools
+  return tools;
 };

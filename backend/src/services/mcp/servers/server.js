@@ -2,13 +2,14 @@ import { McpServer } from "@modelcontextprotocol/server";
 import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
 import { TavilySearch } from "@langchain/tavily";
-import dotenv from "dotenv";
-import { fileURLToPath } from "node:url";
+// import dotenv from "dotenv";
+// import { fileURLToPath } from "node:url";
 import path from "node:path";
+import config from "../../../config/ENV.config.js";
 
-const _dirname = path.dirname(fileURLToPath(import.meta.url));
+// const _dirname = path.dirname(fileURLToPath(import.meta.url));
 
-dotenv.config({ path: path.resolve(_dirname, "../../../../.env") });
+// dotenv.config({ path: path.resolve(_dirname, "../../../../.env") });
 
 const server = new McpServer({
   name: "cortexa_ai_mcp_server",
@@ -18,6 +19,7 @@ const server = new McpServer({
 const tavilySearch = new TavilySearch({
   maxResults: 5,
   topic: "general",
+  tavilyApiKey: config.TAVILY_API_KEY,
 });
 
 server.registerTool(
@@ -36,7 +38,7 @@ server.registerTool(
         content: [
           {
             type: "text",
-            text: result,
+            text: JSON.stringify(result),
           },
         ],
       };

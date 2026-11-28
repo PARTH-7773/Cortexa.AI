@@ -12,7 +12,8 @@ const checkpointer = new MongoDBSaver({
 });
 
 const chatNode = async (state) => {
-  const response = await llm.invoke(state.messages);
+  const recentMessages = state.messages.slice(-4);
+  const response = await llm.invoke(recentMessages);
 
   return {
     messages: [response],
