@@ -52,7 +52,7 @@ function App() {
     if (location.pathname === "/login" && initialized) {
       return;
     }
-    
+
     if (initialized && user) return;
 
     let isMounted = true;
