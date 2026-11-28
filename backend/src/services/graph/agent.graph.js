@@ -32,7 +32,6 @@ const normalizeToolName = (name = "") =>
 const createAgentGraph = async (agent = {}, userId) => {
   const mcpTools = await getMcpTools();
 
-  console.log("MCP tools is :", mcpTools[0].name);
   const llmWithTools =
     mcpTools.length > 0 && typeof llm.bindTools === "function"
       ? llm.bindTools(mcpTools)
