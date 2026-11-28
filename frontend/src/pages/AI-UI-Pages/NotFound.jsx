@@ -79,7 +79,7 @@ export default function NotFound() {
   const navigate = useNavigate();
 
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[#0e1015] px-4 text-white">
+    <div className="relative flex h-dvh w-full flex-col items-center justify-center overflow-hidden overscroll-none bg-[#0e1015] px-4 text-white">
       {/* Soft rose/amber ambient error glow */}
       <div className="animate-not-found-pulse pointer-events-none absolute top-1/2 left-1/2 h-[28rem] w-[28rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-rose-400/[0.06] blur-3xl" />
 
