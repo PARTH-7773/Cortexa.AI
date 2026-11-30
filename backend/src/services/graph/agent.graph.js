@@ -9,6 +9,7 @@ import config from "../../config/ENV.config.js";
 import { getMcpTools } from "../mcp/mcp-adapter.js";
 import { DynamicStructuredTool } from "@langchain/core/tools";
 import z from "zod";
+import { limitMessageContext } from "../../utlis/limitMessageContext.js";
 
 const mongoClient = new MongoClient(config.MONGO_URL);
 const checkpointer = new MongoDBSaver({
@@ -164,8 +165,9 @@ GENERAL RULES:
   const toolnode = new ToolNode(finalTools);
 
   const chatNode = async (state) => {
-    const recentMessages = state.messages.slice(-4);
 
+    const recentMessages = state.messages.slice(-4).map((msg) => limitMessageContext(msg));
+    console.log("Recent messages: ", recentMessages);
     const response = await llmWithTools.invoke([
       new SystemMessage(systemPrompt),
       ...(recentMessages || []),
