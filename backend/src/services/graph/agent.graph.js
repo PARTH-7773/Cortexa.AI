@@ -9,7 +9,7 @@ import config from "../../config/ENV.config.js";
 import { getMcpTools } from "../mcp/mcp-adapter.js";
 import { DynamicStructuredTool } from "@langchain/core/tools";
 import z from "zod";
-import { limitMessageContext } from "../../utlis/limitMessageContext.js";
+import limitMessages from "../../utils/limitMessageContext.js";
 
 const mongoClient = new MongoClient(config.MONGO_URL);
 const checkpointer = new MongoDBSaver({
@@ -50,25 +50,51 @@ const createAgentGraph = async (agent = {}, userId) => {
     finalTools.push(
       new DynamicStructuredTool({
         name: "web_search",
-        description:
-          "Search the web for current information, news, tutorials, documentation and factual questions.",
+        description: `
+                    Search the live web for current prices, latest product releases, news, and real-time facts. Always use this for any product, price, or post-2024 information.
+                  `,
+        // "Search the web for current information, news, tutorials, documentation and factual questions.",
         schema: z.object({
-          query: z.string().describe("The search query."),
+          query: z
+            .string()
+            .min(1)
+            .describe(
+              "Detailed search query including product name, location (e.g. India), and current year (e.g. 2026).",
+            ),
         }),
         func: async ({ query }) => {
           try {
-            const result = await webSearchMCPTool.invoke({ query });
-            console.log(result);
-            return typeof result === "string" ? result : JSON.stringify(result);
+            const raw = await webSearchMCPTool.invoke({ query });
+            const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
+            const resultsArray = Array.isArray(parsed?.results)
+              ? parsed.results
+              : [];
+
+            const cleanOutput =
+              resultsArray.length > 0
+                ? resultsArray
+                    .map(
+                      (r, i) =>
+                        `[${i + 1}] ${r.title || ""}\nURL: ${r.url || ""}\n${r.content || ""}`,
+                    )
+                    .join("\n\n")
+                : typeof raw === "string"
+                  ? raw
+                  : JSON.stringify(raw);
+
+            console.log("🔍 [web_search] Query:", query);
+            console.log("🔍 [web_search] Clean Output to LLM:", cleanOutput);
+            return cleanOutput;
           } catch (err) {
-            console.log("❌ MCP search error", err);
-            throw err;
+            console.error("❌ MCP search error:", err);
+            return `Web search failed: ${err.message}`;
           }
         },
       }),
     );
   }
 
+  console.log("MCP tools available:", finalTools);
   const llmWithTools = llm.bindTools(finalTools);
 
   // const llmWithTools =
@@ -155,6 +181,14 @@ IMAGE ANALYSIS RULES:
 7. If image analysis fails, explain the failure honestly.
 8. Never claim to have viewed an image if analysis failed.
 
+WEB SEARCH & REAL-TIME INFORMATION RULES:
+1. Always call web_search when asked about current prices, recent product launches, news, specs, or availability.
+2. Include the current year (2026) and country/region (e.g., "India", "INR") in the search query when checking prices or availability.
+3. STRICT GROUNDING: Treat web_search tool results as the source of truth over your pre-existing knowledge. Never claim a product "does not exist" if web_search returns articles, specs, or listings about it.
+4. Only state prices, specs, and availability that appear in the web_search results. Never guess or substitute older model prices from memory.
+5. If the first web_search query returns unclear or incomplete pricing, run a second refined web_search query before answering.
+6. If web_search genuinely returns zero relevant results after searching, state clearly what was searched and that live pricing could not be verified.
+
 GENERAL RULES:
 - Be concise and helpful.
 - Infer parameters when sufficient content is available.
@@ -165,9 +199,10 @@ GENERAL RULES:
   const toolnode = new ToolNode(finalTools);
 
   const chatNode = async (state) => {
-
-    const recentMessages = state.messages.slice(-4).map((msg) => limitMessageContext(msg));
-    console.log("Recent messages: ", recentMessages);
+    const recentMessages = state.messages
+      .slice(-4)
+      .map((msg) => limitMessages.limitMessageContext(msg));
+    // console.log("Recent messages: ", recentMessages);
     const response = await llmWithTools.invoke([
       new SystemMessage(systemPrompt),
       ...(recentMessages || []),

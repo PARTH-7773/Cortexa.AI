@@ -4,7 +4,7 @@ import { z } from "zod";
 import { TavilySearch } from "@langchain/tavily";
 // import dotenv from "dotenv";
 // import { fileURLToPath } from "node:url";
-import path from "node:path";
+// import path from "node:path";
 import config from "../../../config/ENV.config.js";
 
 // const _dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -33,22 +33,25 @@ server.registerTool(
   async ({ query }) => {
     try {
       const result = await tavilySearch.invoke({ query });
-
+      console.error("MCP tool result:", result);
       return {
         content: [
           {
             type: "text",
-            text: JSON.stringify(result),
+            text: typeof result === "string" ? result : JSON.stringify(result),
           },
         ],
       };
     } catch (err) {
-      console.log(err);
+      console.error(err);
       return {
         content: [
           {
             type: "text",
-            text: "web search failed",
+            text: JSON.stringify({
+              error: "web search failed",
+              details: err.message,
+            }),
           },
         ],
       };
@@ -59,7 +62,7 @@ server.registerTool(
 const main = async () => {
   const transport = new StdioServerTransport();
   await server.connect(transport);
-  console.log("MCP server started successfully.");
+  console.error("MCP server started successfully.");
 };
 
 main().catch((err) => {
