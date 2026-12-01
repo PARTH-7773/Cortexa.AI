@@ -9,7 +9,8 @@ import config from "../../config/ENV.config.js";
 import { getMcpTools } from "../mcp/mcp-adapter.js";
 import { DynamicStructuredTool } from "@langchain/core/tools";
 import z from "zod";
-import limitMessages from "../../utils/limitMessageContext.js";
+import { limitMessageContext } from "../../utils/limitMessageContext.js";
+
 
 const mongoClient = new MongoClient(config.MONGO_URL);
 const checkpointer = new MongoDBSaver({
@@ -58,26 +59,22 @@ const createAgentGraph = async (agent = {}, userId) => {
           query: z
             .string()
             .min(1)
-            .describe(
-              "Detailed search query including product name, location (e.g. India), and current year (e.g. 2026).",
-            ),
+            .describe("Detailed search query including product name, location (e.g. India), and current year (e.g. 2026).")
         }),
         func: async ({ query }) => {
           try {
             const raw = await webSearchMCPTool.invoke({ query });
             const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
-            const resultsArray = Array.isArray(parsed?.results)
-              ? parsed.results
-              : [];
+            const resultsArray = Array.isArray(parsed?.results) ? parsed.results : [];
 
             const cleanOutput =
               resultsArray.length > 0
                 ? resultsArray
-                    .map(
-                      (r, i) =>
-                        `[${i + 1}] ${r.title || ""}\nURL: ${r.url || ""}\n${r.content || ""}`,
-                    )
-                    .join("\n\n")
+                  .map(
+                    (r, i) =>
+                      `[${i + 1}] ${r.title || ""}\nURL: ${r.url || ""}\n${r.content || ""}`,
+                  )
+                  .join("\n\n")
                 : typeof raw === "string"
                   ? raw
                   : JSON.stringify(raw);
@@ -199,9 +196,8 @@ GENERAL RULES:
   const toolnode = new ToolNode(finalTools);
 
   const chatNode = async (state) => {
-    const recentMessages = state.messages
-      .slice(-4)
-      .map((msg) => limitMessages.limitMessageContext(msg));
+
+    const recentMessages = state.messages.slice(-4).map((msg) => limitMessageContext(msg));
     // console.log("Recent messages: ", recentMessages);
     const response = await llmWithTools.invoke([
       new SystemMessage(systemPrompt),
