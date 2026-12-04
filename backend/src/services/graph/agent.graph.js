@@ -193,7 +193,7 @@ GENERAL RULES:
 - Ask questions only when essential information is missing.
 `.trim();
 
-  const toolnode = new ToolNode(finalTools);
+  const toolnode = new ToolNode(finalTools);  
 
   const chatNode = async (state) => {
 
