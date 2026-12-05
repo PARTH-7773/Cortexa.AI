@@ -4,7 +4,6 @@ const accountSchema = new mongoose.Schema(
   {
     email: {
       type: String,
-      required: true,
       trim: true,
       lowercase: true,
     },
@@ -44,11 +43,14 @@ const integrationSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
       required: true,
+      index: true,
     },
     provider: {
       type: String,
       enum: ["google", "instagram"],
       required: true,
+      lowercase: true,
+      trim: true,
     },
     services: [
       {
@@ -59,17 +61,21 @@ const integrationSchema = new mongoose.Schema(
     providerAccountId: {
       type: String,
       required: true,
+      trim:true
     },
     account: accountSchema,
     tokens: tokenSchema,
 
-    scopes: [{
-      type: String,
-    }],
+    scopes: [
+      {
+        type: String,
+      },
+    ],
     status: {
       type: String,
       enum: ["connected", "expired", "revoked", "error"],
       default: "connected",
+      index: true,
     },
     connectedAt: {
       type: Date,
@@ -83,11 +89,15 @@ const integrationSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.Mixed,
       default: {},
     },
-
   },
   { timestamps: true },
 );
+integrationSchema.index({userId:1, provider:1, providerAccountId:1},{unique:true});
+integrationSchema.index({userId:1, services:1, status:1})
 
+integrationSchema.methods.markAsUsed = async function () {
+  this.lastUsedAt = new Date();
+}
 
 const Integration = mongoose.model("Integration", integrationSchema);
-export default Integration
+export default Integration;
