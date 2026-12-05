@@ -6,6 +6,9 @@ const requiredKeys = [
   "JWT_SECRET",
   "GROQ_API_KEY",
   "TAVILY_API_KEY",
+  "GOOGLE_CLIENT_ID",
+  "GOOGLE_CLIENT_SECRET",
+  "GOOGLE_REDIRECT_URI"
 ];
 for (const key of requiredKeys) {
   if (!process.env[key]) {
@@ -19,6 +22,9 @@ const config = {
   JWT_SECRET: process.env.JWT_SECRET,
   GROQ_API_KEY: process.env.GROQ_API_KEY,
   TAVILY_API_KEY: process.env.TAVILY_API_KEY,
+  GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID,
+  GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET,
+  GOOGLE_REDIRECT_URI: process.env.GOOGLE_REDIRECT_URI,
 };
 
 export default config;
