@@ -42,7 +42,7 @@ const googleCallback = async (req, res) => {
     try {
         const { code, state, error } = req.query;
         if (error) {
-            return res.state(400).json({
+            return res.status(400).json({
                 success: false,
                 message: "Google Authentication failed",
             });
