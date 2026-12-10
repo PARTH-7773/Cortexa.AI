@@ -2,20 +2,21 @@ import {
   ArrowLeft,
   Bot,
   Calculator,
+  Calendar,
   Check,
   Globe,
   LogOut,
   Mail,
   Plus,
+  RefreshCw,
   Settings2,
   ShieldCheck,
-  Sparkles,
   UserRound,
   Workflow,
   X,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 
 import { Button } from "@/components/ui/button";
@@ -30,48 +31,21 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import useAuth from "@/features/auth/hooks/useAuth";
 import { setError, setUser } from "@/features/auth/authSlice";
+import integrationApi from "@/features/integration/integration.api";
+import {
+  clearIntegrationNotice,
+  markProviderDisconnected,
+  setConnectingProvider,
+  setDisconnectingProvider,
+  setIntegrationNotice,
+  setIntegrations,
+  setIntegrationsError,
+  setIntegrationsLoading,
+} from "@/features/integration/integrationSlice";
 import Logo from "@/assets/Orbiting Circuit C Emblem.png";
+import { RxInstagramLogo } from "react-icons/rx";
 
-const INITIAL_INTEGRATIONS = [
-  {
-    id: "gmail",
-    name: "Gmail MCP",
-    category: "Email & Inbox",
-    description: "Read threads, summarize updates, and draft or send emails.",
-    connected: true,
-    hitlRequired: true,
-    endpoint: "mcp://gmail.local/v1",
-    scopes: ["gmail.read", "gmail.send"],
-    sampleTarget: "team@automation.ai",
-    samplePayload: "Draft summary: Sprint tasks are on track for Friday demo.",
-  },
-  {
-    id: "instagram",
-    name: "Instagram MCP",
-    category: "Social Publishing",
-    description:
-      "Manage scheduled captions, media drafts, and comment replies.",
-    connected: false,
-    hitlRequired: true,
-    endpoint: "mcp://instagram.local/v1",
-    scopes: ["ig.media.draft", "ig.comments.reply"],
-    sampleTarget: "@automation.ai.studio",
-    samplePayload:
-      "New multi-agent workflow live — automated triage with HITL.",
-  },
-  {
-    id: "x",
-    name: "X (Twitter) MCP",
-    category: "Social & Updates",
-    description:
-      "Compose posts, threads, and mentions across multi-agent runs.",
-    connected: true,
-    hitlRequired: true,
-    endpoint: "mcp://x.local/v1",
-    scopes: ["x.post.create", "x.mentions.read"],
-    sampleTarget: "@automation_ai",
-    samplePayload: "Shipping MCP tool routing + human-in-the-loop approvals.",
-  },
+const LOCAL_MCP_TOOLS = [
   {
     id: "web-search",
     name: "Web Search MCP",
@@ -164,7 +138,129 @@ function ModernReveal({
   );
 }
 
-function IntegrationCard({ item, onToggleConnect, onToggleHitl, onQueueTest }) {
+function AccountIntegrationCard({
+  title,
+  provider,
+  subtitle,
+  accountLabel,
+  connected,
+  isConnecting,
+  isDisconnecting,
+  scopes,
+  icon,
+  onConnect,
+  onDisconnect,
+}) {
+  const cardRef = useRef(null);
+  const [spot, setSpot] = useState({ x: 0, y: 0, active: false });
+
+  const handleMouseMove = (e) => {
+    const el = cardRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    setSpot({
+      x: e.clientX - rect.left,
+      y: e.clientY - rect.top,
+      active: true,
+    });
+  };
+
+  const busy = isConnecting || isDisconnecting;
+
+  return (
+    <div
+      ref={cardRef}
+      onMouseMove={handleMouseMove}
+      onMouseLeave={() => setSpot((prev) => ({ ...prev, active: false }))}
+      className={`group relative overflow-hidden rounded-2xl p-5 transition-all duration-200 ${darkPanel}`}
+    >
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -inset-px rounded-2xl transition-opacity duration-300"
+        style={{
+          opacity: spot.active ? 1 : 0,
+          background: `radial-gradient(280px circle at ${spot.x}px ${spot.y}px, rgba(255,255,255,0.09), transparent 70%)`,
+        }}
+      />
+
+      <div className="relative z-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="grid size-9 place-items-center rounded-xl border border-white/10 bg-white/[0.06] text-white">
+              {icon}
+            </span>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-sm font-semibold text-white">{title}</h2>
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium ${
+                    connected
+                      ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-300"
+                      : "border-white/10 bg-white/[0.03] text-zinc-400"
+                  }`}
+                >
+                  <span
+                    className={`size-1.5 rounded-full ${
+                      connected ? "bg-emerald-400" : "bg-zinc-500"
+                    }`}
+                  />
+                  {connected ? "Connected" : "Disconnected"}
+                </span>
+                <span className="rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[11px] uppercase text-zinc-400">
+                  {provider}
+                </span>
+              </div>
+              <p className="mt-0.5 font-mono text-[11px] text-zinc-400">
+                {connected && accountLabel
+                  ? `Account: ${accountLabel}`
+                  : "No account linked yet"}
+              </p>
+            </div>
+          </div>
+
+          <p className="text-xs leading-relaxed text-zinc-400">{subtitle}</p>
+
+          <div className="flex flex-wrap gap-1.5 pt-0.5">
+            {scopes.map((scope) => (
+              <span
+                key={scope}
+                className="rounded-lg border border-white/10 bg-black/25 px-2 py-0.5 font-mono text-[11px] text-zinc-300"
+              >
+                {scope}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-2">
+          {connected ? (
+            <Button
+              type="button"
+              disabled={busy}
+              onClick={() => onDisconnect(provider)}
+              className="h-9 rounded-xl border border-white/15 bg-white/[0.06] px-3.5 text-xs font-medium text-zinc-200 transition-all hover:bg-white/10 hover:text-white active:scale-95 disabled:opacity-50"
+            >
+              {isDisconnecting ? "Disconnecting..." : "Disconnect"}
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              disabled={busy}
+              onClick={() => onConnect(provider)}
+              className="h-9 rounded-xl bg-white px-3.5 text-xs font-semibold text-zinc-950 transition-all hover:bg-zinc-200 active:scale-95 disabled:opacity-50"
+            >
+              {isConnecting
+                ? "Redirecting..."
+                : `Connect ${provider === "google" ? "Google" : "Instagram"}`}
+            </Button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function LocalToolCard({ item, onToggleConnect, onToggleHitl, onQueueTest }) {
   const cardRef = useRef(null);
   const [spot, setSpot] = useState({ x: 0, y: 0, active: false });
 
@@ -180,9 +276,6 @@ function IntegrationCard({ item, onToggleConnect, onToggleHitl, onQueueTest }) {
   };
 
   const renderIcon = () => {
-    if (item.id === "gmail") return <Mail size={17} />;
-    if (item.id === "instagram") return <Sparkles size={17} />;
-    if (item.id === "x") return <Workflow size={17} />;
     if (item.id === "web-search") return <Globe size={17} />;
     return <Calculator size={17} />;
   };
@@ -226,7 +319,7 @@ function IntegrationCard({ item, onToggleConnect, onToggleHitl, onQueueTest }) {
                       item.connected ? "bg-emerald-400" : "bg-zinc-500"
                     }`}
                   />
-                  {item.connected ? "Connected (Demo)" : "Disconnected"}
+                  {item.connected ? "Active" : "Paused"}
                 </span>
                 <span className="rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[11px] text-zinc-400">
                   {item.category}
@@ -264,7 +357,7 @@ function IntegrationCard({ item, onToggleConnect, onToggleHitl, onQueueTest }) {
                 : "bg-white text-zinc-950 hover:bg-zinc-200"
             }`}
           >
-            {item.connected ? "Disconnect" : "Connect MCP"}
+            {item.connected ? "Disable" : "Enable"}
           </Button>
 
           <button
@@ -298,9 +391,19 @@ function IntegrationCard({ item, onToggleConnect, onToggleHitl, onQueueTest }) {
 function Integrations() {
   const { logout } = useAuth();
   const dispatch = useDispatch();
-  const user = useSelector((state) => state.auth.user);
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  const [integrations, setIntegrations] = useState(INITIAL_INTEGRATIONS);
+  const user = useSelector((state) => state.auth.user);
+  const {
+    integrations,
+    loading: integrationsLoading,
+    connectingProvider,
+    disconnectingProvider,
+    error: integrationsError,
+    notice,
+  } = useSelector((state) => state.integrations);
+
+  const [localTools, setLocalTools] = useState(LOCAL_MCP_TOOLS);
   const [customMcpName, setCustomMcpName] = useState("");
   const [customEndpoint, setCustomEndpoint] = useState("");
   const [customHitl, setCustomHitl] = useState(true);
@@ -311,9 +414,9 @@ function Integrations() {
   const [auditLog, setAuditLog] = useState([
     {
       id: "init-1",
-      tool: "Gmail MCP",
+      tool: "Integrations",
       status: "Ready",
-      detail: "Local demo MCP registry initialized with HITL guardrails.",
+      detail: "Connected to backend integration state and HITL guardrails.",
     },
   ]);
 
@@ -334,6 +437,21 @@ function Integrations() {
   const iconBtn =
     "size-9 rounded-xl border border-white/10 bg-white/[0.05] p-0 text-zinc-300 transition-all duration-200 hover:border-white/25 hover:bg-white/10 hover:text-white active:scale-95";
 
+  const loadBackendIntegrations = useCallback(async () => {
+    dispatch(setIntegrationsLoading(true));
+    try {
+      const response = await integrationApi.fetchIntegrations();
+      const payload = response.data?.integrations || response.data;
+      dispatch(setIntegrations(payload));
+    } catch (err) {
+      dispatch(
+        setIntegrationsError(
+          err.response?.data?.message || "Failed to load connected accounts.",
+        ),
+      );
+    }
+  }, [dispatch]);
+
   useEffect(() => {
     if ("scrollRestoration" in window.history) {
       window.history.scrollRestoration = "manual";
@@ -344,6 +462,54 @@ function Integrations() {
     }
     lastScrollTopRef.current = 0;
   }, []);
+
+  useEffect(() => {
+    const googleStatus = searchParams.get("google");
+    const instagramStatus = searchParams.get("instagram");
+    const reason = searchParams.get("reason");
+
+    loadBackendIntegrations();
+
+    if (googleStatus === "connected") {
+      dispatch(
+        setIntegrationNotice({
+          type: "success",
+          message: "Google account connected (Gmail & Google Calendar).",
+        }),
+      );
+    } else if (googleStatus === "error") {
+      dispatch(
+        setIntegrationNotice({
+          type: "error",
+          message: reason
+            ? `Google connection failed: ${reason}`
+            : "Google connection failed. Please try again.",
+        }),
+      );
+    }
+
+    if (instagramStatus === "connected") {
+      dispatch(
+        setIntegrationNotice({
+          type: "success",
+          message: "Instagram account connected.",
+        }),
+      );
+    } else if (instagramStatus === "error") {
+      dispatch(
+        setIntegrationNotice({
+          type: "error",
+          message: reason
+            ? `Instagram connection failed: ${reason}`
+            : "Instagram connection failed. Please try again.",
+        }),
+      );
+    }
+
+    if (googleStatus || instagramStatus || reason) {
+      setSearchParams({}, { replace: true });
+    }
+  }, [dispatch, loadBackendIntegrations, searchParams, setSearchParams]);
 
   useEffect(() => {
     const el = mainRef.current;
@@ -393,8 +559,65 @@ function Integrations() {
     }
   }
 
-  function handleToggleConnect(id) {
-    setIntegrations((prev) =>
+  async function handleConnectOAuth(provider) {
+    dispatch(setConnectingProvider(provider));
+    try {
+      const response =
+        provider === "google"
+          ? await integrationApi.connectGoogle()
+          : await integrationApi.connectInstagram();
+
+      const authUrl = response.data?.data?.url || response.data?.data;
+      if (!authUrl || typeof authUrl !== "string") {
+        throw new Error("Authorization URL missing from server response.");
+      }
+
+      window.location.assign(authUrl);
+    } catch (err) {
+      dispatch(
+        setIntegrationsError(
+          err.response?.data?.message ||
+            err.message ||
+            `Failed to start ${provider} OAuth.`,
+        ),
+      );
+    }
+  }
+
+  async function handleDisconnectOAuth(provider) {
+    dispatch(setDisconnectingProvider(provider));
+    try {
+      const response = await integrationApi.disConnectProvider(provider);
+      dispatch(markProviderDisconnected(provider));
+      dispatch(
+        setIntegrationNotice({
+          type: "success",
+          message:
+            response.data?.message ||
+            `${provider === "google" ? "Google" : "Instagram"} disconnected.`,
+        }),
+      );
+      setAuditLog((logs) => [
+        {
+          id: `log-${Date.now()}`,
+          tool: provider === "google" ? "Google OAuth" : "Instagram OAuth",
+          status: "Disconnected",
+          detail: `Removed ${provider} integration from workspace.`,
+        },
+        ...logs,
+      ]);
+    } catch (err) {
+      dispatch(
+        setIntegrationsError(
+          err.response?.data?.message ||
+            `Failed to disconnect ${provider}.`,
+        ),
+      );
+    }
+  }
+
+  function handleToggleLocalTool(id) {
+    setLocalTools((prev) =>
       prev.map((item) => {
         if (item.id !== id) return item;
         const nextConnected = !item.connected;
@@ -402,8 +625,8 @@ function Integrations() {
           {
             id: `log-${Date.now()}`,
             tool: item.name,
-            status: nextConnected ? "Connected" : "Disconnected",
-            detail: `${item.name} ${nextConnected ? "enabled" : "disabled"} locally in demo state.`,
+            status: nextConnected ? "Active" : "Paused",
+            detail: `${item.name} ${nextConnected ? "enabled" : "disabled"}.`,
           },
           ...logs,
         ]);
@@ -413,7 +636,7 @@ function Integrations() {
   }
 
   function handleToggleHitl(id) {
-    setIntegrations((prev) =>
+    setLocalTools((prev) =>
       prev.map((item) => {
         if (item.id !== id) return item;
         const nextHitl = !item.hitlRequired;
@@ -493,7 +716,7 @@ function Integrations() {
       id: `custom-${Date.now()}`,
       name: cleanName,
       category: "Custom MCP",
-      description: "Custom Model Context Protocol server added in local demo.",
+      description: "Custom Model Context Protocol server registered locally.",
       connected: true,
       hitlRequired: customHitl,
       endpoint: cleanUrl,
@@ -502,7 +725,7 @@ function Integrations() {
       samplePayload: `Invoke ${cleanName} tool call`,
     };
 
-    setIntegrations((prev) => [newItem, ...prev]);
+    setLocalTools((prev) => [newItem, ...prev]);
     setAuditLog((logs) => [
       {
         id: `log-${Date.now()}`,
@@ -516,7 +739,13 @@ function Integrations() {
     setCustomEndpoint("");
   }
 
-  const connectedCount = integrations.filter((i) => i.connected).length;
+  const connectedAccountCount = [
+    integrations.gmail?.connected,
+    integrations.google_calendar?.connected,
+    integrations.instagram?.connected,
+  ].filter(Boolean).length;
+
+  const activeLocalCount = localTools.filter((t) => t.connected).length;
 
   return (
     <div className="relative flex h-dvh flex-col overflow-hidden bg-[radial-gradient(ellipse_80%_60%_at_50%_0%,#2b2f3a_0%,#191b21_55%,#121317_100%)] text-white">
@@ -568,16 +797,10 @@ function Integrations() {
               to={"/"}
               className="group flex items-center gap-1 rounded-xl py-1 pr-2 transition-colors"
             >
-              {/* <span className="relative grid size-10 place-items-center rounded-lg bg-white text-zinc-900 shadow-[0_0_20px_rgba(255,255,255,0.14)] transition-all duration-300 ease-out group-hover:-rotate-6 group-hover:scale-105 group-hover:shadow-[0_0_24px_rgba(255,255,255,0.28)] active:scale-95">
-                          <Workflow
-                            size={17}
-                            className="transition-transform duration-300 group-hover:rotate-12"
-                          />
-                        </span> */}
-              <span className="relative grid size-11 shrink-0 place-items-center overflow-hidden rounded-xl ">
+              <span className="relative grid size-11 shrink-0 place-items-center overflow-hidden rounded-xl">
                 <img
                   src={Logo}
-                  alt="Automation AI"
+                  alt="Cortexa AI"
                   className="size-5 h-full w-full object-contain transition-transform duration-300 ease-out group-hover:scale-95"
                 />
               </span>
@@ -685,10 +908,10 @@ function Integrations() {
                 <div className="flex items-center gap-3 px-3 py-3">
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">
-                      {user?.name || "Demo User"}
+                      {user?.name || "Workspace User"}
                     </p>
                     <p className="truncate text-sm text-zinc-400">
-                      {user?.email || "demo@automation.ai"}
+                      {user?.email || ""}
                     </p>
                   </div>
                 </div>
@@ -717,27 +940,69 @@ function Integrations() {
               <div>
                 <div className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.06] px-2.5 py-1 text-[11px] font-medium text-zinc-300">
                   <Settings2 size={12} className="text-white" />
-                  <span>MCP & External Integrations (Demo)</span>
+                  <span>OAuth Accounts & MCP Guardrails</span>
                 </div>
                 <h1 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">
                   Connected Tools & HITL Guardrails
                 </h1>
                 <p className="mt-1.5 text-sm text-zinc-400">
-                  Connect Gmail, Instagram, X, and MCP tools for multi-agent
-                  workflows with human-in-the-loop approval.
+                  Link Gmail, Google Calendar, and Instagram accounts for your
+                  agent tools with human-in-the-loop approval.
                 </p>
               </div>
 
-              <div className="shrink-0 rounded-2xl border border-white/10 bg-white/[0.05] px-4 py-3">
-                <p className="text-[11px] uppercase tracking-wider text-zinc-500">
-                  Active Connectors
-                </p>
-                <p className="mt-0.5 text-lg font-semibold text-white">
-                  {connectedCount} / {integrations.length}
-                </p>
+              <div className="flex shrink-0 items-center gap-2.5">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  disabled={integrationsLoading}
+                  onClick={loadBackendIntegrations}
+                  className="h-9 rounded-xl border border-white/10 bg-white/[0.04] px-3 text-xs text-zinc-300 hover:bg-white/10 hover:text-white"
+                >
+                  <RefreshCw
+                    size={13}
+                    className={`mr-1.5 ${integrationsLoading ? "animate-spin" : ""}`}
+                  />
+                  <span>Refresh</span>
+                </Button>
+
+                <div className="rounded-2xl border border-white/10 bg-white/[0.05] px-4 py-2.5">
+                  <p className="text-[11px] uppercase tracking-wider text-zinc-500">
+                    Linked Services
+                  </p>
+                  <p className="mt-0.5 text-lg font-semibold text-white">
+                    {connectedAccountCount} / 3{" "}
+                    <span className="text-xs font-normal text-zinc-400">
+                      (+{activeLocalCount} tools)
+                    </span>
+                  </p>
+                </div>
               </div>
             </section>
           </ModernReveal>
+
+          {/* Status / Error Notice Banner */}
+          {(notice || integrationsError) && (
+            <ModernReveal immediate delay={10} y={10} blur={4}>
+              <div
+                className={`flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-xs ${
+                  notice?.type === "success" && !integrationsError
+                    ? "border-emerald-400/30 bg-emerald-500/10 text-emerald-200"
+                    : "border-red-400/30 bg-red-500/10 text-red-200"
+                }`}
+              >
+                <span>{integrationsError || notice?.message}</span>
+                <button
+                  type="button"
+                  onClick={() => dispatch(clearIntegrationNotice())}
+                  aria-label="Dismiss notification"
+                  className="rounded-lg p-1 text-current/70 hover:bg-white/10 hover:text-current"
+                >
+                  <X size={14} />
+                </button>
+              </div>
+            </ModernReveal>
+          )}
 
           {/* Pending Human-in-the-Loop Approval Card */}
           {pendingApproval && (
@@ -807,14 +1072,65 @@ function Integrations() {
             </ModernReveal>
           )}
 
-          {/* External & MCP Tool Cards */}
+          {/* Backend OAuth Accounts (Gmail, Google Calendar, Instagram) */}
+          <ModernReveal rootRef={mainRef} delay={40} y={20} blur={5}>
+            <section className="space-y-3">
+              <AccountIntegrationCard
+                title="Gmail"
+                provider="google"
+                subtitle="Search inbox threads, read messages, and send emails through your agent."
+                accountLabel={integrations.gmail?.email}
+                connected={Boolean(integrations.gmail?.connected)}
+                isConnecting={connectingProvider === "google"}
+                isDisconnecting={disconnectingProvider === "google"}
+                scopes={["gmail.readonly", "gmail.send"]}
+                icon={<Mail size={17} />}
+                onConnect={handleConnectOAuth}
+                onDisconnect={handleDisconnectOAuth}
+              />
+
+              <AccountIntegrationCard
+                title="Google Calendar"
+                provider="google"
+                subtitle="List upcoming events and schedule meetings with automatic approval checks."
+                accountLabel={integrations.google_calendar?.email}
+                connected={Boolean(integrations.google_calendar?.connected)}
+                isConnecting={connectingProvider === "google"}
+                isDisconnecting={disconnectingProvider === "google"}
+                scopes={["calendar.readonly", "calendar.events"]}
+                icon={<Calendar size={17} />}
+                onConnect={handleConnectOAuth}
+                onDisconnect={handleDisconnectOAuth}
+              />
+
+              <AccountIntegrationCard
+                title="Instagram"
+                provider="instagram"
+                subtitle="Publish approved images and captions to your connected Instagram account."
+                accountLabel={
+                  integrations.instagram?.username
+                    ? `@${integrations.instagram.username}`
+                    : null
+                }
+                connected={Boolean(integrations.instagram?.connected)}
+                isConnecting={connectingProvider === "instagram"}
+                isDisconnecting={disconnectingProvider === "instagram"}
+                scopes={["instagram_basic", "instagram_content_publish"]}
+                icon={<RxInstagramLogo size={17} />}
+                onConnect={handleConnectOAuth}
+                onDisconnect={handleDisconnectOAuth}
+              />
+            </section>
+          </ModernReveal>
+
+          {/* Local MCP & Utility Tools */}
           <ModernReveal rootRef={mainRef} delay={60} y={20} blur={5}>
             <section className="space-y-3">
-              {integrations.map((item) => (
-                <IntegrationCard
+              {localTools.map((item) => (
+                <LocalToolCard
                   key={item.id}
                   item={item}
-                  onToggleConnect={handleToggleConnect}
+                  onToggleConnect={handleToggleLocalTool}
                   onToggleHitl={handleToggleHitl}
                   onQueueTest={handleQueueTest}
                 />
@@ -822,7 +1138,7 @@ function Integrations() {
             </section>
           </ModernReveal>
 
-          {/* Add Custom MCP Server (Local Demo) */}
+          {/* Add Custom MCP Server */}
           <ModernReveal rootRef={mainRef} delay={60} y={20} blur={5}>
             <form
               onSubmit={handleAddCustomMcp}
@@ -885,7 +1201,7 @@ function Integrations() {
           <ModernReveal rootRef={mainRef} delay={60} y={20} blur={5}>
             <section className={`space-y-2.5 rounded-3xl p-5 ${darkPanel}`}>
               <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
-                HITL & Tool Audit Log (Local)
+                HITL & Tool Audit Log
               </h2>
               <div className="space-y-2">
                 {auditLog.map((entry) => (
