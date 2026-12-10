@@ -15,6 +15,10 @@ const accountSchema = new mongoose.Schema(
       type: String,
       trim: true,
     },
+    avatarUrl: {
+      type: String,
+      trim: true,
+    },
   },
   { _id: false },
 );
@@ -61,7 +65,7 @@ const integrationSchema = new mongoose.Schema(
     providerAccountId: {
       type: String,
       required: true,
-      trim:true
+      trim: true
     },
     account: accountSchema,
     tokens: tokenSchema,
@@ -92,8 +96,8 @@ const integrationSchema = new mongoose.Schema(
   },
   { timestamps: true },
 );
-integrationSchema.index({userId:1, provider:1, providerAccountId:1},{unique:true});
-integrationSchema.index({userId:1, services:1, status:1})
+integrationSchema.index({ userId: 1, provider: 1, providerAccountId: 1 }, { unique: true });
+integrationSchema.index({ userId: 1, services: 1, status: 1 })
 
 integrationSchema.methods.markAsUsed = async function () {
   this.lastUsedAt = new Date();

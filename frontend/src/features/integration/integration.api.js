@@ -16,10 +16,21 @@ const disConnectInstagram = async () => {
     return await api.get('/integrations/instagram/disconnect')
 }
 
-const getIntegrations = async () => {
+const disConnectProvider = async (provider) => {
+    const endpoint = `/integrations/${provider}/disconnect`;
+    return await api.get(endpoint);
+}
+
+
+const fetchIntegrations = async () => {
     return await api.get("/integrations/all")
 }
 
 export default {
-    connectGoogle, connectInstagram, disConnectGoogle, disConnectInstagram, getIntegrations
+    connectGoogle,
+    connectInstagram,
+    disConnectGoogle,
+    disConnectInstagram,
+    fetchIntegrations,
+    disConnectProvider
 }

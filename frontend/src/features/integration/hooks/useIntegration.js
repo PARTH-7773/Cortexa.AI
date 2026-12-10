@@ -3,7 +3,7 @@ import integrationApi from "@/features/integration/integration.api"
 
 function useIntegration() {
 
-    const getConnectGoogle = async () => {
+    const startConnectGoogle = async () => {
         const response = await integrationApi.connectGoogle();
         if (response.status === 200 && response.data.succ) {
             return response.data
@@ -11,7 +11,7 @@ function useIntegration() {
         return response
     }
 
-    const getConnectInstagram = async () => {
+    const startConnectInstagram = async () => {
         const response = await integrationApi.connectInstagram();
         if (response.status === 200 && response.data.success) {
             return response.data
@@ -20,7 +20,7 @@ function useIntegration() {
     }
 
     const getAllIntegrations = async () => {
-        const response = await integrationApi.getIntegrations();
+        const response = await integrationApi.fetchIntegrations();
         if (response.status === 200 && response.data.success) {
             return response.data;
         }
@@ -42,12 +42,21 @@ function useIntegration() {
         } return response;
     }
 
+    const DisconnectProvider = async (provider) => {
+        const response = await integrationApi.disConnectProvider(provider);
+        if (response.status === 200 && response.data.success) {
+            return response.data;
+        }
+        return response;
+    };
+
     return {
-        getConnectGoogle,
-        getConnectInstagram,
+        startConnectGoogle,
+        startConnectInstagram,
         getAllIntegrations,
         DisconnectGoogle,
-        DisconnectInstagram
+        DisconnectInstagram,
+        DisconnectProvider
     }
 
 }

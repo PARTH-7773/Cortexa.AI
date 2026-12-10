@@ -117,6 +117,7 @@ const googleCallback = async (req, res) => {
             ...connection.account?.toObject?.(),
             email: profile.email,
             displayName: profile.name || "",
+            avatarUrl: profile.picture || "",
         };
 
         connection.scopes = tokens.scope ? tokens.scope.split(" ") : scopes;
@@ -283,6 +284,7 @@ const instagramCallback = async (req, res) => {
             ...connection.account?.toObject?.(),
             username: profile.username,
             displayName: profile.name || profile.username,
+            avatarUrl: profile.picture || "",
         };
 
         connection.scopes = INSTAGRAM_SCOPES;
@@ -328,15 +330,18 @@ const getIntegrations = async (req, res) => {
             integrations: {
                 gmail: {
                     connected: googleIntegrations?.services?.includes("gmail") || false,
-                    email: googleIntegrations?.account?.email || null
+                    email: googleIntegrations?.account?.email || null,
+                    displayName: googleIntegrations?.account?.displayName || null,
                 },
                 google_calendar: {
                     connected: googleIntegrations?.services?.includes("google_calendar") || false,
-                    email: googleIntegrations?.account?.email || null
+                    email: googleIntegrations?.account?.email || null,
+                    displayName: googleIntegrations?.account?.displayName || null
                 },
                 instagram: {
                     connected: instagramIntegrations?.services?.includes("instagram") || false,
-                    username: instagramIntegrations?.account?.username || null
+                    username: instagramIntegrations?.account?.username || null,
+                    displayName: instagramIntegrations?.account?.displayName || null,
                 }
             }
         })
@@ -353,7 +358,18 @@ const getIntegrations = async (req, res) => {
 const disConnectGoogle = async (req, res) => {
     try {
         const userId = req.user._id;
-        const connection = await Integration.findOneAndDelete({ userId, provider: "google" });
+        if (!userId) {
+            return res.status(401).json({ success: false, message: "Unauthorized" });
+        }
+
+        const deleted = await Integration.findOneAndDelete({ userId, provider: "google" });
+        if (!deleted) {
+            return res.status(404).json({
+                success: false,
+                message: "No active Google integration found to disconnect"
+            })
+        }
+
         return res.status(200).json({
             success: true,
             message: "Google disconnected successfully"
@@ -370,7 +386,18 @@ const disConnectGoogle = async (req, res) => {
 const disConnectInstagram = async (req, res) => {
     try {
         const userId = req.user._id;
-        const connection = await Integration.findOneAndDelete({ userId, provider: "instagram" });
+        if (!userId) {
+            return res.status(401).json({ success: false, message: "Unauthorized" });
+        }
+
+        const deleted = await Integration.findOneAndDelete({ userId, provider: "instagram" });
+        if (!deleted) {
+            return res.status(404).json({
+                success: false,
+                message: "No active Instagram integration found to disconnect"
+            })
+        }
+
         return res.status(200).json({
             success: true,
             message: "Instagram disconnected successfully"
