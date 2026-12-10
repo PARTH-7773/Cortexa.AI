@@ -277,7 +277,7 @@ const instagramCallback = async (req, res) => {
 
         connection.account = {
             ...connection.account?.toObject?.(),
-            usename:profile.username
+            usename:profile.username,
             displayName:profile.name || profile.username
         }
 
