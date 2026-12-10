@@ -2,10 +2,11 @@ import crypto from "crypto"
 import config from "../config/ENV.config.js"
 
 const getKey = () => {
-    if (!config.ENCRYPTION_KEY || !/^[0-9A-Fa-f]{64}$/.test(config.ENCRYPTION_KEY)) {
-        throw new Error("Invalid encryption key");
+    const key = config.ENCRYPTION_KEY
+    if (!key || !/^[0-9A-Fa-f]{64}$/.test(key)) {
+        throw new Error("ENCRYPTION_KEY must be a 64-character hex string (32 bytes)");
     }
-    return config.ENCRYPTION_KEY
+    return key
 }
 
 export const encrypt = (text) => {
@@ -24,7 +25,7 @@ export const encrypt = (text) => {
 }
 
 export const decrypt = (value) => {
-    const { iv, tag, data } = value.split(":");
+    const [ iv, tag, data ] = value.split(":");
     if(!iv || !tag || !data){
         throw new Error("Invalid encrypted value");
     }

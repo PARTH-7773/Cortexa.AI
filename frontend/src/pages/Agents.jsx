@@ -1,11 +1,3 @@
-import {
-  removeAgent,
-  setAgentError,
-  setAgentLoading,
-  setAgents,
-  setSelectedAgentId,
-} from "@/features/agent/agentSlice";
-import useAgent from "@/features/agent/hooks/useAgent";
 import { Button, Input } from "@base-ui/react";
 import {
   ArrowLeft,
@@ -17,6 +9,14 @@ import {
   Trash,
   Workflow,
 } from "lucide-react";
+import {
+  removeAgent,
+  setAgentError,
+  setAgentLoading,
+  setAgents,
+  setSelectedAgentId,
+} from "@/features/agent/agentSlice";
+import useAgent from "@/features/agent/hooks/useAgent";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Link } from "react-router-dom";
@@ -46,7 +46,6 @@ function Agents() {
 
     const handleScroll = () => {
       if (rafId) return;
-      console.log("hello");
       rafId = requestAnimationFrame(() => {
         const currentY = el.scrollTop;
         const prevY = lastScrollTopRef.current;

@@ -8,8 +8,10 @@ import { encrypt } from "../utils/encrypt-decrypt.js";
 
 const connectGoogle = async (req, res) => {
     try {
-        const userId = req.user._id;
-
+        const userId = req.user?._id;
+        if (!userId) {
+            return res.status(401).json({ success: false, message: "Unauthorized" });
+        }
         const state = jwt.sign(
             {
                 userId,
@@ -26,14 +28,14 @@ const connectGoogle = async (req, res) => {
 
         return res.status(200).json({
             success: true,
-            message: "Google OAuth successfully connected",
+            message: "Google OAuth URL generated",
             data: URL,
         });
     } catch (err) {
-        console.log(err.message);
+        console.log("[connectGoogle] Error:", err.message);
         return res.status(500).json({
             success: false,
-            message: `Error in Integrations ${err.message}`,
+            message: `Failed to initiate Google OAuth`,
         });
     }
 };
@@ -48,6 +50,19 @@ const googleCallback = async (req, res) => {
             });
         }
 
+        // if (error) {
+        //     return res.redirect(
+        //         `${config.FRONTEND_URL}/integration?google=error&reason=${encodeURIComponent(String(error))}`,
+        //     );
+        // }
+
+        if (!code || !state || typeof state !== "string") {
+            return res.status(400).json({
+                success: false,
+                message: "Missing OAuth code or state",
+            });
+        }
+
         const decoded = jwt.verify(state, config.JWT_SECRET);
         if (decoded.purpose !== "google-oauth" || !decoded.userId) {
             return res.status(400).json({
@@ -56,8 +71,11 @@ const googleCallback = async (req, res) => {
             });
         }
 
-        const { tokens } = await googleOAuthClient.getToken(code);
-        googleOAuthClient.setCredentials(tokens);
+        const oauthClient = googleOAuthClient()
+        const { tokens } = oauthClient = await googleOAuthClient.getToken(code);
+        oauthClient.setCredentials(tokens);
+        // const { tokens } = await googleOAuthClient.getToken(code);
+        // googleOAuthClient.setCredentials(tokens);
 
         const oauth2 = google.oauth2({
             version: "v2",
@@ -68,7 +86,7 @@ const googleCallback = async (req, res) => {
         if (!profile.id || !profile.email) {
             return res.status(400).json({
                 success: false,
-                message: "Unable to identify google account.",
+                message: "Unable to retrieve Google account profile",
             });
         }
 
@@ -78,7 +96,7 @@ const googleCallback = async (req, res) => {
             providerAccountId: profile.id,
         };
         let connection = await Integration.findOne(filter).select(
-            "+tokens.accessToken +tokens.refreshToken",
+            "+tokens.accessToken +tokens.refreshToken +tokens.expiresAt",
         );
         if (!connection) {
             connection = new Integration({
@@ -110,7 +128,7 @@ const googleCallback = async (req, res) => {
         if (tokens.refresh_token) {
             connection.tokens.refreshToken = encrypt(tokens.refresh_token);
         }
-        if(tokens.expiry_date){
+        if (tokens.expiry_date) {
             connection.tokens.expiresAt = new Date(tokens.expiry_date);
         }
 
@@ -121,10 +139,10 @@ const googleCallback = async (req, res) => {
         return res.redirect(`${config.FRONTEND_URL}/integration?google=connected`)
     } catch (err) {
         return res.status(500).json({
-            success:false,
-            message:"Google callback error"+ err
+            success: false,
+            message: "Google callback error" + err
         })
-     }
+    }
 };
 
 export default { connectGoogle, googleCallback };
