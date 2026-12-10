@@ -48,8 +48,27 @@ Do **NOT** invent alternative endpoint paths. Adhere to the established contract
 | **Auth** | `/api/auth` | `backend/src/routes/auth.route.js` | `/health`, `/login`, `/logout`, `/me` |
 | **Agent CRUD** | `/api/agent` | `backend/src/routes/agent.route.js` | `/create`, `/all`, `/:id` (GET/DELETE) |
 | **AI Orchestration** | `/api/ai` | `backend/src/routes/chat.route.js` | `/chat` (general graph), `/agent` (custom agent graph) |
+| **Integrations** | `/api/integrations` | `backend/src/routes/integration.route.js` | Google/Instagram `/connect`, `/callback`, `/disconnect`; `/all` |
 
 *⚠️ Note: Notice that AI endpoints are under `/api/ai/`, **not** `/api/chat/`.*
+
+#### Integration API contract
+
+The complete request and response examples are maintained in [`PRD.md`](./PRD.md#64-integration-api-apiintegrations). Follow the current route contract:
+
+| Method and path | Session cookie | Request and response behavior |
+|---|---:|---|
+| `GET /api/integrations/google/connect` | Required | No body. Returns `{ success, message, data }`, where `data` is the Google OAuth URL. |
+| `GET /api/integrations/google/callback?code=...&state=...` | Not required | OAuth provider callback. Validates signed `state`, persists the connection, then redirects to the frontend; handled failures return JSON errors. |
+| `GET /api/integrations/instagram/connect` | Required | No body. Returns `{ success, message, data }`, where `data` is the Facebook/Instagram OAuth URL. |
+| `GET /api/integrations/instagram/callback?code=...&state=...` | Not required | OAuth provider callback. Validates signed `state`, persists the connection, then redirects to the frontend; handled failures return JSON errors. |
+| `GET /api/integrations/all` | Required | No body. Returns Gmail, Google Calendar, and Instagram connection status and account identifiers; never return provider tokens. |
+| `GET /api/integrations/google/disconnect` | Required | No body. Deletes the current user's stored Google integration record. This is destructive despite using `GET`. |
+| `GET /api/integrations/instagram/disconnect` | Required | No body. Deletes the current user's stored Instagram integration record. This is destructive despite using `GET`. |
+
+Use the authenticated user's ID for every connection lookup or mutation. OAuth callback routes intentionally omit the session middleware because the short-lived, signed OAuth `state` carries the initiating user ID and provider purpose. Do not accept a user ID supplied directly by the callback query or request body.
+
+The Instagram callback currently has an implementation caveat: its Graph API profile request returns an Axios response whose provider fields are nested under `data`, while the controller reads them from the response object. Verify the callback persistence path before treating an Instagram connection as successfully established.
 
 ### 2.3 LangGraph Implementation Standard
 When modifying or extending `backend/src/services/graph/agent.graph.js`:
