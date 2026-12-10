@@ -11,4 +11,8 @@ export default defineConfig({
       "@": path.resolve(import.meta.dirname, "./src"),
     },
   },
+  // server: {
+  //   host: true,
+  //   allowedHosts: ["delivery-monologue-freefall.ngrok-free.dev"],
+  // },
 });
