@@ -73,11 +73,8 @@ const googleCallback = async (req, res) => {
             });
         }
 
-        const oauthClient = googleOAuthClient()
-        const { tokens } = oauthClient = await googleOAuthClient.getToken(code);
-        oauthClient.setCredentials(tokens);
-        // const { tokens } = await googleOAuthClient.getToken(code);
-        // googleOAuthClient.setCredentials(tokens);
+        const { tokens } = await googleOAuthClient.getToken(code);
+        googleOAuthClient.setCredentials(tokens);
 
         const oauth2 = google.oauth2({
             version: "v2",
@@ -110,17 +107,17 @@ const googleCallback = async (req, res) => {
 
         connection.services = [
             ...new Set([
-                ...Integration(connection.services || []),
+                ...(connection.services || []),
                 "gmail",
                 "google_calendar",
-            ])
-        ]
+            ]),
+        ];
 
         connection.account = {
             ...connection.account?.toObject?.(),
             email: profile.email,
             displayName: profile.name || "",
-        }
+        };
 
         connection.scopes = tokens.scope ? tokens.scope.split(" ") : scopes;
 
@@ -136,22 +133,19 @@ const googleCallback = async (req, res) => {
 
         connection.status = "connected";
         connection.connectedAt = new Date();
-        await connection.save()
+        await connection.save();
 
-        return res.redirect(`${config.FRONTEND_URL}/integration?google=connected`)
+        return res.redirect(`${config.FRONTEND_URL}/integration?google=connected`);
     } catch (err) {
         console.error("[googleCallback] Error:", err.message);
         return res.status(500).json({
             success: false,
-            message: "Google callback error" + err
-        })
+            message: "Google callback error" + err,
+        });
     }
 };
 
-const INSTAGRAM_SCOPES = [
-    "instagram_basic",
-    "instagram_content_publish",
-]
+const INSTAGRAM_SCOPES = ["instagram_basic", "instagram_content_publish"];
 
 const connectInstagram = async (req, res) => {
     try {
@@ -160,10 +154,14 @@ const connectInstagram = async (req, res) => {
             return res.status(401).json({ success: false, message: "Unauthorized" });
         }
 
-        const state = jwt.sign({
-            userId: String(userId),
-            purpose: "instagram-oauth"
-        }, config.JWT_SECRET, { expiresIn: "10m" });
+        const state = jwt.sign(
+            {
+                userId: String(userId),
+                purpose: "instagram-oauth",
+            },
+            config.JWT_SECRET,
+            { expiresIn: "10m" },
+        );
 
         const params = new URLSearchParams({
             client_id: config.INSTAGRAM_APP_ID,
@@ -173,10 +171,10 @@ const connectInstagram = async (req, res) => {
             redirect_uri: config.INSTAGRAM_REDIRECT_URI,
             response_type: "code",
             state: state,
-            prompt: "login"
-        })
+            prompt: "login",
+        });
 
-        const URL = `https://www.facebook.com/dialog/oauth?${params.toString()}`
+        const URL = `https://www.facebook.com/dialog/oauth?${params.toString()}`;
 
         return res.status(200).json({
             success: true,
@@ -187,14 +185,13 @@ const connectInstagram = async (req, res) => {
         console.error("[connectInstagram] Error:", err.message);
         return res.status(500).json({
             success: false,
-            message: "Failed to initiate Instagram OAuth"
-        })
+            message: "Failed to initiate Instagram OAuth",
+        });
     }
-}
+};
 
 const instagramCallback = async (req, res) => {
     try {
-
         const { code, state, error } = req.query;
         if (error) {
             return res.status(400).json({
@@ -210,98 +207,189 @@ const instagramCallback = async (req, res) => {
             });
         }
         const decoded = jwt.verify(state, config.JWT_SECRET);
-        if (!decoded.purpose !== "instagram-oauth" || !decoded.userId) {
+        if (decoded.purpose !== "instagram-oauth" || !decoded.userId) {
             return res.status(400).json({
                 success: false,
                 message: "Invalid Instagram auth state",
             });
         }
-        const tokenResponse = await axios.get(`https://graph.facebook.com/${config.INSTAGRAM_GRAPH_VERSION}/oauth/access_token`, {
-            params: {
-                client_id: config.INSTAGRAM_APP_ID,
-                client_secret: config.INSTAGRAM_APP_SECRET,
-                redirect_uri: config.INSTAGRAM_REDIRECT_URI,
-                code: code
+        const tokenResponse = await axios.get(
+            `https://graph.facebook.com/${config.INSTAGRAM_GRAPH_VERSION}/oauth/access_token`,
+            {
+                params: {
+                    client_id: config.INSTAGRAM_APP_ID,
+                    client_secret: config.INSTAGRAM_APP_SECRET,
+                    redirect_uri: config.INSTAGRAM_REDIRECT_URI,
+                    code: code,
+                },
+                timeout: 15000,
             },
-            timeout: 15000
-        })
+        );
         console.log(tokenResponse);
-        const userAccessToken = tokenResponse.data.access_token
+        const userAccessToken = tokenResponse.data.access_token;
 
-        const assignedAccount = await axios.get(`https://graph.facebook.com/${config.INSTAGRAM_GRAPH_VERSION}/me/assigned_instagram_accounts`, {
-            params: {
-                fields: "id,username",
-                access_token: userAccessToken
+        const assignedAccount = await axios.get(
+            `https://graph.facebook.com/${config.INSTAGRAM_GRAPH_VERSION}/me/assigned_instagram_accounts`,
+            {
+                params: {
+                    fields: "id,username",
+                    access_token: userAccessToken,
+                },
+                timeout: 15000,
             },
-            timeout: 15000
-        })
+        );
 
         const instagramAccounts = assignedAccount.data.data;
-        if (!instagramAccounts || !instagramAccounts.length === 0) {
-            console.log("No assigned Instagram account found for this user.")
-            return res.redirect(`${config.FRONTEND_URL}/instagram=error_no_account`)
+        if (!instagramAccounts || instagramAccounts.length === 0) {
+            console.log("No assigned Instagram account found for this user.");
+            return res.redirect(`${config.FRONTEND_URL}/instagram=error_no_account`);
         }
         const dynamicAccountId = instagramAccounts[0];
 
-        const profile = await axios.get(`https://graph.facebook.com/${config.INSTAGRAM_GRAPH_VERSION}/${dynamicAccountId}`,{
-            params:{
-                fields:"id,usename,name",
-                access_token:userAccessToken
+        const profile = await axios.get(
+            `https://graph.facebook.com/${config.INSTAGRAM_GRAPH_VERSION}/${dynamicAccountId}`,
+            {
+                params: {
+                    fields: "id,username,name",
+                    access_token: userAccessToken,
+                },
+                timeout: 15000,
             },
-            timeout:15000
-        })
+        );
 
         const filter = {
-            userId:decoded.userId,
-            provider:"instagram",
-            providerAccountId:profile.id
-        }
+            userId: decoded.userId,
+            provider: "instagram",
+            providerAccountId: profile.id,
+        };
 
-        let connection = await Integration.findOne(filter)
-            .select("+tokens.accessToken")
+        let connection = await Integration.findOne(filter).select(
+            "+tokens.accessToken",
+        );
 
-        if(!connection){
+        if (!connection) {
             connection = new Integration({
                 ...filter,
-                services:[],
-                tokens:{},
+                services: [],
+                tokens: {},
             });
         }
 
         connection.services = [
-            ...new Set([
-                ...Integration(connection.services || []),
-                "instagram"
-            ])
-        ]
+            ...new Set([...(connection.services || []), "instagram"]),
+        ];
 
         connection.account = {
             ...connection.account?.toObject?.(),
-            usename:profile.username,
-            displayName:profile.name || profile.username
-        }
+            username: profile.username,
+            displayName: profile.name || profile.username,
+        };
 
         connection.scopes = INSTAGRAM_SCOPES;
 
-        if (tokenResponse.data.access_token) {
-            connection.tokens.accessToken = encrypt(tokenResponse.data.access_token)
+        if (userAccessToken) {
+            connection.tokens.accessToken = encrypt(userAccessToken);
         }
 
         if (tokenResponse.data.expiry_date) {
-            connection.tokens.expiresAt = null
+            connection.tokens.expiresAt = null;
         }
         connection.status = "connected";
-        connection.connectedAt = new Date()
-        await connection.save()
+        connection.connectedAt = new Date();
+        await connection.save();
 
-        return res.redirect(`${config.FRONTEND_URL}/integration?instagram=connected`)
+        return res.redirect(
+            `${config.FRONTEND_URL}/integration?instagram=connected`,
+        );
     } catch (err) {
         console.error("[instagramCallback] Error:", err.message);
         return res.status(500).json({
             success: false,
-            message: "Instagram callback error" + err
+            message: "Instagram callback error" + err,
+        });
+    }
+};
+
+const getIntegrations = async (req, res) => {
+    try {
+        const userId = req.user._id;
+
+        const integration = await Integration.find({
+            userId,
+            status: "connected",
+        }).select("-tokens");
+        const googleIntegrations = integration.find((i) => i.provider === "google");
+        const instagramIntegrations = integration.find(
+            (i) => i.provider === "instagram",
+        );
+
+        return res.status(200).json({
+            success: true,
+            integrations: {
+                gmail: {
+                    connected: googleIntegrations?.services?.includes("gmail") || false,
+                    email: googleIntegrations?.account?.email || null
+                },
+                google_calendar: {
+                    connected: googleIntegrations?.services?.includes("google_calendar") || false,
+                    email: googleIntegrations?.account?.email || null
+                },
+                instagram: {
+                    connected: instagramIntegrations?.services?.includes("instagram") || false,
+                    username: instagramIntegrations?.account?.username || null
+                }
+            }
+        })
+    } catch (err) {
+        console.error("[getIntegrations] Error:", err.message);
+        return res.status(500).json({
+            success: false,
+            message: "Failed to retrieve integrations",
+        });
+    }
+};
+
+
+const disConnectGoogle = async (req, res) => {
+    try {
+        const userId = req.user._id;
+        const connection = await Integration.findOneAndDelete({ userId, provider: "google" });
+        return res.status(200).json({
+            success: true,
+            message: "Google disconnected successfully"
+        })
+    } catch (err) {
+        console.error("[disConnectGoogle] Error:", err.message);
+        return res.status(500).json({
+            success: false,
+            message: "Failed to Disconnect a Google"
         })
     }
 }
 
-export default { connectGoogle, googleCallback, connectInstagram };
+const disConnectInstagram = async (req, res) => {
+    try {
+        const userId = req.user._id;
+        const connection = await Integration.findOneAndDelete({ userId, provider: "instagram" });
+        return res.status(200).json({
+            success: true,
+            message: "Instagram disconnected successfully"
+        })
+    } catch (err) {
+        console.error("[disConnectInstagram] Error:", err.message);
+        return res.status(500).json({
+            success: false,
+            message: "Failed to Disconnect Instagram"
+        })
+    }
+}
+
+export default {
+    connectGoogle,
+    googleCallback,
+    connectInstagram,
+    instagramCallback,
+    getIntegrations,
+    disConnectGoogle,
+    disConnectInstagram
+};
