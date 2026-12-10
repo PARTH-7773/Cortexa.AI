@@ -242,7 +242,7 @@ const instagramCallback = async (req, res) => {
         const instagramAccounts = assignedAccount.data.data;
         if (!instagramAccounts || instagramAccounts.length === 0) {
             console.log("No assigned Instagram account found for this user.");
-            return res.redirect(`${config.FRONTEND_URL}/instagram=error_no_account`);
+            return res.redirect(`${config.FRONTEND_URL}/integration/instagram=error_no_account`);
         }
         const dynamicAccountId = instagramAccounts[0];
 
