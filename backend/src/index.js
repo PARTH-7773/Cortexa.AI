@@ -2,10 +2,12 @@ import express from "express";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 
+import connectDB from "./config/db.config.js";
+
 import authRouter from "./routes/auth.route.js";
 import agentRouter from "./routes/agent.route.js";
 import chatRouter from "./routes/chat.route.js";
-import connectDB from "./config/db.config.js";
+import integrationRouter from "./routes/integration.route.js";
 
 const app = express();
 
@@ -40,7 +42,7 @@ app.use(async (req, res, next) => {
 app.use("/api/auth", authRouter);
 app.use("/api/agent", agentRouter);
 app.use("/api/ai", chatRouter);
-
+app.use('/api/integrations', integrationRouter)
 
 app.use((err, req, res, next) => {
   console.error("Express error:", err);
