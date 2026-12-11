@@ -1,6 +1,7 @@
 import { useCallback, useEffect } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
+
 import useAuth from "@/features/auth/hooks/useAuth";
 import {
   selectAuthInitialized,
@@ -27,6 +28,8 @@ import {
 } from "./features/agent/agentSlice";
 import useAgent from "./features/agent/hooks/useAgent";
 import Home from "./pages/Home";
+
+import AIIntegration from '@/pages/AI-UI-Pages/Integrations copy'
 
 const protectedRoute = [
   "/",
@@ -130,6 +133,7 @@ function App() {
         <Route path="/agent/new" element={<CreateAgent />} />
         <Route path="/agents/new" element={<CreateAgent />} />
         <Route path="/integration" element={<Integrations />} />
+        <Route path="/ai-integration" element={<AIIntegration />} />
       </Route>
 
       {/* 404 Not Found */}

@@ -291,7 +291,7 @@ function CreateAgent() {
     <div
       ref={containerRef}
       className="relative h-screen overflow-auto bg-[#121317] bg-[radial-gradient(ellipse_80%_50%_at_50%_0%,#2b2f3a_0%,#191b21_55%,#121317_100%)] text-white"
-    >
+     >
       <style>{`
         @keyframes agentShake {
           0%, 100% { transform: translate3d(0, 0, 0); }

@@ -50,13 +50,21 @@ function useIntegration() {
         return response;
     };
 
+    const ConnectProvider = async (provider) => {
+        const response = await integrationApi.connectProvider(provider)
+        if (response.status === 200 && response.data.success) {
+            return response.data
+        } return response
+    }
+
     return {
         startConnectGoogle,
         startConnectInstagram,
         getAllIntegrations,
         DisconnectGoogle,
         DisconnectInstagram,
-        DisconnectProvider
+        DisconnectProvider,
+        ConnectProvider
     }
 
 }

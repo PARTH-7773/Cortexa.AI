@@ -21,6 +21,10 @@ const disConnectProvider = async (provider) => {
     return await api.get(endpoint);
 }
 
+const connectProvider = async(provider)=>{
+    const endPoint = `/integrations/${provider}/connect`
+    return await api.get(endPoint)
+}
 
 const fetchIntegrations = async () => {
     return await api.get("/integrations/all")
@@ -32,5 +36,6 @@ export default {
     disConnectGoogle,
     disConnectInstagram,
     fetchIntegrations,
+    connectProvider,
     disConnectProvider
 }

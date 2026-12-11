@@ -7,7 +7,6 @@ import {
   Search,
   Sparkles,
   Trash,
-  Workflow,
 } from "lucide-react";
 import {
   removeAgent,
