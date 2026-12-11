@@ -56,7 +56,6 @@ function Integrations() {
     connectingProvider,
     disconnectingProvider,
   } = useSelector((state) => state.integrations);
-  console.log(error);
   const {
     startConnectGoogle,
     startConnectInstagram,
@@ -301,11 +300,19 @@ function Integrations() {
             <p className="text-sm text-green-300">{successMsg}</p>
           </div>
         )}
+
+        <div className="space-y-4">
+          {integrations?.map((item) => {
+            const integration = "";
+            console.log(item);
+          })}
+        </div>
+
         {(successMsg || error) &&
           setTimeout(() => {
             dispatch(setSuccessMsg(""));
             dispatch(setIntegrationsError(""));
-          }, 2000)}
+          }, 3000)}
       </div>
     </div>
   );
