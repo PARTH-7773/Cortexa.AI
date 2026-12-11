@@ -1,41 +1,69 @@
-import { ArrowLeft, Mail} from "lucide-react";
+import { ArrowLeft, Mail } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { SlCalender } from "react-icons/sl";
 import { FaInstagram } from "react-icons/fa";
-
+import { Separator } from "@/components/ui/separator";
 import Logo from "@/assets/Orbiting Circuit C Emblem.png";
+
+import useIntegration from "@/features/integration/hooks/useIntegration";
+import {
+  setConnectingProvider,
+  setDisconnectingProvider,
+  setIntegrations,
+  setIntegrationsError,
+  setIntegrationsLoading,
+  setSuccessMsg,
+} from "@/features/integration/integrationSlice";
 
 const integrationsList = [
   {
-    id:'email',
-    name:'Email',
-    description:'Send and manage emails through your AI agent.',
+    id: "email",
+    name: "Email",
+    description: "Send and manage emails through your AI agent.",
     icon: Mail,
-    provider:"google"
+    provider: "google",
   },
   {
-    id:'googleCalender',
-    name:'Google Calender',
-    description:'Manage your calender events using the AI agent.',
+    id: "googleCalender",
+    name: "Google Calender",
+    description: "Manage your calender events using the AI agent.",
     icon: SlCalender,
-    provider:"google"
+    provider: "google",
   },
   {
-    id:'instagram',
-    name:'Instagram',
-    description:'Publish images with AI-generated captions and hashtags',
+    id: "instagram",
+    name: "Instagram",
+    description: "Publish images with AI-generated captions and hashtags",
     icon: FaInstagram,
-    provider:"instagram"
-  }
-]
+    provider: "instagram",
+  },
+];
 
 function Integrations() {
   const dispatch = useDispatch();
   const [headerHidden, setHeaderHidden] = useState(false);
   const [scrollY, setScrollY] = useState(0);
+  // const [success, setSuccess] = useState("");
   const [scrollProgress, setScrollProgress] = useState(0);
+  const {
+    error,
+    notice,
+    loading,
+    integrations,
+    successMsg,
+    connectingProvider,
+    disconnectingProvider,
+  } = useSelector((state) => state.integrations);
+  console.log(error);
+  const {
+    startConnectGoogle,
+    startConnectInstagram,
+    getAllIntegrations,
+    DisconnectProvider,
+    ConnectProvider,
+  } = useIntegration();
 
   const mainRef = useRef(null);
 
@@ -76,66 +104,103 @@ function Integrations() {
     };
   }, []);
 
+  const handleProviderConnect = async (id) => {
+    try {
+      dispatch(setIntegrationsLoading(true));
+      dispatch(setConnectingProvider(id));
+      if (
+        String(id) === "google" ||
+        String(id) === "googleCalender" ||
+        String(id) === "instagram"
+      ) {
+        const res = await ConnectProvider(id);
+
+        if (!res.data) {
+          throw new Error(`${String(id)} authorization URL not received.`);
+        }
+        if (res?.success) {
+          dispatch(
+            setIntegrationsError(
+              res?.response?.data?.message ||
+                "Something went wrong with Integration",
+            ),
+          );
+          dispatch(setConnectingProvider(null));
+        }
+
+        console.log(res);
+
+        window.location.assign(res.data);
+        return;
+      }
+    } catch (err) {
+      const message =
+        err?.response?.data?.message ||
+        err?.response?.statusText ||
+        err?.message ||
+        "Somthing went wrong with Integrations";
+      dispatch(setIntegrationsError(message));
+    } finally {
+      dispatch(setIntegrationsLoading(false));
+    }
+  };
+
+  const handleDisconnect = async (id) => {
+    try {
+      dispatch(setIntegrationsLoading(true));
+      dispatch(setDisconnectingProvider(id));
+      const confirm = window.confirm(
+        `Are you sure you want to disconnect ${id.toUpperCase()} ?`,
+      );
+      if (!confirm) {
+        return;
+      }
+      const res = await DisconnectProvider(String(id));
+      dispatch(
+        setSuccessMsg(
+          res?.data?.message ||
+            res?.message ||
+            `${id.toUpperCase()} disconnected Successfully`,
+        ),
+      );
+      dispatch(setDisconnectingProvider(null));
+      window.location.assign(res.data);
+      return;
+    } catch (err) {
+      const message =
+        err?.response?.data?.message ||
+        err?.response?.statusText ||
+        err?.message ||
+        "Somthing went wrong";
+      dispatch(setIntegrationsError(message));
+    } finally {
+      dispatch(setIntegrationsLoading(false));
+    }
+  };
+
+  const fetchAllIntegrations = async () => {
+    try {
+      const provider_res = await getAllIntegrations();
+      console.log(provider_res);
+      if (provider_res.success) {
+        dispatch(setIntegrations(provider_res.integrations));
+      }
+    } catch (err) {
+      const message =
+        err?.response?.data?.message ||
+        err?.response?.statusText ||
+        err?.message ||
+        "Somthing went wrong";
+      dispatch(setIntegrationsError(message));
+    }
+  };
+
+  useEffect(() => {
+    fetchAllIntegrations();
+  }, []);
+
   return (
     <div className="h-screen min-w-screen overflow-auto bg-[#121317] bg-[radial-gradient(ellipse_80%_50%_at_50%_0%,#2b2f3a_0%,#191b21_55%,#121317_100%)] text-white">
-      {/* <header
-        style={{
-          transitionTimingFunction: "cubic-bezier(0.16, 1, 0.3, 1)",
-        }}
-        className={`sticky top-0 z-50  flex shrink-0 items-center justify-between gap-2 transition-all duration-300 will-change-transform ${
-          headerHidden
-            ? "pointer-events-none -translate-y-full opacity-0"
-            : "translate-y-0 opacity-100"
-        } ${
-          scrollY > 20
-            ? "h-14 border-b border-white/[0.09] bg-[#16181d]/80 px-3 shadow-[0_10px_30px_rgba(0,0,0,0.35)] backdrop-blur-xl sm:px-6"
-            : "h-16 border-b border-white/[0.06] bg-transparent px-3 sm:px-6"
-        }`}
-      >
-        <div className="flex shrink-0 items-center gap-2 sm:gap-3 ">
-          <Link
-            to={"/"}
-            className="group flex items-center gap-1 rounded-xl py-1 pr-2 transition-colors"
-          >
-            <span className="relative grid size-11 shrink-0 place-items-center overflow-hidden rounded-xl ">
-              <img
-                src={Logo}
-                alt="Automation AI"
-                className="size-5 h-full w-full object-contain transition-transform duration-300 ease-out group-hover:scale-95"
-              />
-            </span>
-
-            <span className="font-brand text-xl tracking-widest text-zinc-100 transition-colors duration-200 group-hover:text-white">
-              Cortexa
-            </span>
-          </Link>
-        </div>
-
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2 z-0">
-          <Link
-            to={"/"}
-            className="group flex shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border border-white/10 bg-white/[0.05] px-2.5 py-2 text-[11px] text-zinc-300 transition-all duration-200 hover:border-white/25 hover:bg-white/[0.1] hover:text-white active:scale-95 sm:gap-1.5 sm:px-3 sm:text-xs"
-          >
-            <ArrowLeft
-              size={13}
-              className="shrink-0 transition-transform duration-200 ease-out group-hover:-translate-x-1 sm:size-3.5"
-            />
-            <span>Back to chat</span>
-          </Link>
-
-          <Link
-            to={"/agent/new"}
-            className="group flex shrink-0 items-center gap-1 whitespace-nowrap rounded-xl bg-white px-2.5 py-2 text-[11px] font-semibold text-zinc-950 shadow-[0_0_20px_rgba(255,255,255,0.15)] transition-all duration-200 hover:bg-zinc-100 active:scale-95 sm:gap-1.5 sm:px-3.5 sm:text-xs"
-          >
-            <Plus
-              size={13}
-              className="shrink-0 transition-transform duration-200 group-hover:rotate-90 sm:size-3.5"
-            />
-            <span>New Agent</span>
-          </Link>
-        </div>
-      </header>  */}
-
       <header
         style={{
           transitionTimingFunction: "cubic-bezier(0.16, 1, 0.3, 1)",
@@ -209,16 +274,39 @@ function Integrations() {
         </div>
       </header>
 
-          <div className="relative z-10 mx-auto max-w-3xl space-y-8">
-            <div className="space-y-2">
-              {/* <p className="text-xs font-medium uppercase tracking-[0.18em] text-violet-300/80">
+      <div className="relative z-10 mx-auto max-w-3xl space-y-8">
+        <div className="space-y-2">
+          {/* <p className="text-xs font-medium uppercase tracking-[0.18em] text-violet-300/80">
                 Settings/Integrations
               </p> */}
-              <h1 className="text-3xl font-semibold tracking-tight">Integrations</h1>
-              <p className="text-sm text-zinc-500">Connect your accounts and let Automate AI handle tasks for you.</p>
-            </div>
+          <h1 className="text-3xl font-semibold tracking-tight">
+            Integrations
+          </h1>
+          <p className="text-sm text-zinc-500">
+            Connect your accounts and let Automate AI handle tasks for you.
+          </p>
+        </div>
+        <Separator />
+        {error && (
+          <div className="flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-xs border-red-500/20 bg-red-500/[0.08]">
+            <p className="text-sm text-red-300">{error}</p>
           </div>
+        )}
 
+        {successMsg && (
+          <div
+            className={`flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-xs border-emerald-400/30 bg-emerald-500/10 text-emerald-200"`}
+          >
+            {/* : "border-red-400/30 bg-red-500/10 text-red-200" */}
+            <p className="text-sm text-green-300">{successMsg}</p>
+          </div>
+        )}
+        {(successMsg || error) &&
+          setTimeout(() => {
+            dispatch(setSuccessMsg(""));
+            dispatch(setIntegrationsError(""));
+          }, 2000)}
+      </div>
     </div>
   );
 }

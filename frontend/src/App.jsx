@@ -29,7 +29,14 @@ import {
 import useAgent from "./features/agent/hooks/useAgent";
 import Home from "./pages/Home";
 
-import AIIntegration from '@/pages/AI-UI-Pages/Integrations copy'
+import AIIntegration from "@/pages/AI-UI-Pages/Integrations copy";
+import {
+  resetIntegrationsState,
+  setIntegrations,
+  setIntegrationsError,
+  setIntegrationsLoading,
+} from "./features/integration/integrationSlice";
+import useIntegration from "./features/integration/hooks/useIntegration";
 
 const protectedRoute = [
   "/",
@@ -44,6 +51,7 @@ const protectedRoute = [
 function App() {
   const { getMe } = useAuth();
   const { getAllAgent } = useAgent();
+  const { getAllIntegrations } = useIntegration();
   const dispatch = useDispatch();
   const location = useLocation();
 
@@ -101,12 +109,32 @@ function App() {
     }
   }, [dispatch, getAllAgent]);
 
+  const fetchAllIntegrations = useCallback(async () => {
+    try {
+      dispatch(setIntegrationsLoading(true));
+      const result = await getAllIntegrations();
+      console.log(result);
+      const payload =
+        result?.integrations ?? result?.data?.integrations ?? result ?? {};
+      dispatch(setIntegrations(payload));
+    } catch (error) {
+      const message =
+        error?.response?.data?.message ||
+        error?.response?.statusText ||
+        error?.message ||
+        "Failed to load integrations";
+      dispatch(setIntegrationsError(message));
+    } finally {
+      dispatch(setIntegrationsLoading(false));
+    }
+  }, [dispatch, getAllIntegrations]);
+
   useEffect(() => {
     if (!user) {
       dispatch(clearAgents());
+      dispatch(resetIntegrationsState());
       return;
     }
-
     fetchAllAgent();
   }, [user, fetchAllAgent, dispatch]);
 

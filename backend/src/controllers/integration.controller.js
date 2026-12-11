@@ -28,6 +28,8 @@ const connectGoogle = async (req, res) => {
       state: state,
     });
 
+    console.log(`[connectGoogle] URL: ${URL}`);
+
     return res.status(200).json({
       success: true,
       message: "Google OAuth URL generated",
@@ -328,23 +330,27 @@ const getIntegrations = async (req, res) => {
 
     return res.status(200).json({
       success: true,
+      message: "Integrations Fetched",
       integrations: {
         gmail: {
           connected: googleIntegrations?.services?.includes("gmail") || false,
           email: googleIntegrations?.account?.email || null,
           displayName: googleIntegrations?.account?.displayName || null,
+          avatarUrl: googleIntegrations?.account?.avatarUrl || null,
         },
         google_calendar: {
           connected:
             googleIntegrations?.services?.includes("google_calendar") || false,
           email: googleIntegrations?.account?.email || null,
           displayName: googleIntegrations?.account?.displayName || null,
+          avatarUrl: googleIntegrations?.account?.avatarUrl || null,
         },
         instagram: {
           connected:
             instagramIntegrations?.services?.includes("instagram") || false,
           username: instagramIntegrations?.account?.username || null,
           displayName: instagramIntegrations?.account?.displayName || null,
+          avatarUrl: instagramIntegrations?.account?.avatarUrl || null,
         },
       },
     });
