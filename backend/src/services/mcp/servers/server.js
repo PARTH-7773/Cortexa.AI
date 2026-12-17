@@ -59,6 +59,34 @@ server.registerTool(
   },
 );
 
+server.registerTool(
+  "send_email",
+  {
+    description:
+      "Send and email through the authenticated user's connected Gmail account, Only execute after explicite user approval",
+    inputSchema: z.object({
+      to: z
+        .string()
+        .trim()
+        .email("Please provide a valid email address")
+        .toLowerCase(),
+      subject: z
+        .string()
+        .trim()
+        .min(1, "Subject cannot be empty")
+        .max(100, "Subject cannot be more than 100 characters"),
+      body: z
+        .string()
+        .min(1, "Body cannot be empty")
+        .max(2000, "Body cannot be more than 1000 characters"),
+    }),
+  },
+  async ({ to, subject, body }) => {
+    try {
+    } catch (err) {}
+  },
+);
+
 const main = async () => {
   const transport = new StdioServerTransport();
   await server.connect(transport);

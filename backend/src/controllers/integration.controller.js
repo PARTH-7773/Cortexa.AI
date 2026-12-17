@@ -28,8 +28,6 @@ const connectGoogle = async (req, res) => {
       state: state,
     });
 
-    console.log(`[connectGoogle] URL: ${URL}`);
-
     return res.status(200).json({
       success: true,
       message: "Google OAuth URL generated",

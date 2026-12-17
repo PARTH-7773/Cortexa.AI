@@ -116,7 +116,6 @@ function Integrations() {
     const id =
       _id == "email" || _id == "google_calender" ? "google" : "instagram";
 
-    console.log(_id, id);
     try {
       dispatch(setIntegrationsLoading(true));
       dispatch(setConnectingProvider(_id));
@@ -127,7 +126,6 @@ function Integrations() {
         String(_id) === "instagram"
       ) {
         const res = await ConnectProvider(id);
-        console.log(res);
         if (!res.data) {
           throw new Error(`${String(_id)} authorization URL not received.`);
         }
@@ -140,8 +138,6 @@ function Integrations() {
           );
           dispatch(setConnectingProvider(null));
         }
-
-        console.log(res);
 
         window.location.assign(res.data);
         return;
@@ -158,45 +154,66 @@ function Integrations() {
     }
   };
 
+  const lastScrollTopRef = useRef(0);
+
   const handleDisconnect = async (_id) => {
-    const id =
-      _id == "email" || _id == "google_calender" ? "google" : "instagram";
+    const provider =
+      _id === "email" || _id === "google_calender" ? "google" : "instagram";
+
+    const confirmed = window.confirm(
+      `Are you sure you want to disconnect ${provider.toUpperCase()}?`,
+    );
+    if (!confirmed) {
+      return;
+    }
     try {
+      dispatch(setIntegrationsError(""));
       dispatch(setIntegrationsLoading(true));
       dispatch(setDisconnectingProvider(_id));
-      const confirm = window.confirm(
-        `Are you sure you want to disconnect ${_id.toUpperCase()} ?`,
-      );
-      if (!confirm) {
-        return;
+
+      const res = await DisconnectProvider(String(provider));
+      if (res.success) {
+        dispatch(markProviderDisconnected(provider));
+        dispatch(
+          setSuccessMsg(
+            res?.data?.message ||
+              res?.message ||
+              `${provider.toUpperCase()} disconnected successfully`,
+          ),
+        );
+      } else {
+        dispatch(
+          setIntegrationsError(
+            res?.response?.data?.message ||
+              "Something went wrong with Integration",
+          ),
+        );
       }
-      const res = await DisconnectProvider(String(id));
-      dispatch(markProviderDisconnected(id));
-      dispatch(
-        setSuccessMsg(
-          res?.data?.message ||
-            res?.message ||
-            `${_id.toUpperCase()} disconnected Successfully`,
-        ),
-      );
-      dispatch(setDisconnectingProvider(null));
-      return;
     } catch (err) {
       const message =
         err?.response?.data?.message ||
         err?.response?.statusText ||
         err?.message ||
-        "Somthing went wrong";
+        "Something went wrong while disconnecting";
       dispatch(setIntegrationsError(message));
     } finally {
+      dispatch(setDisconnectingProvider(null));
       dispatch(setIntegrationsLoading(false));
     }
   };
 
+  useEffect(() => {
+    if (!successMsg && !error) return;
+    const timer = setTimeout(() => {
+      if (successMsg) dispatch(setSuccessMsg(""));
+      if (error) dispatch(setIntegrationsError(""));
+    }, 3000);
+    return () => clearTimeout(timer);
+  }, [successMsg, error, dispatch]);
+
   const fetchAllIntegrations = async () => {
     try {
       const provider_res = await getAllIntegrations();
-      console.log(provider_res);
       if (provider_res.success) {
         dispatch(setIntegrations(provider_res.integrations));
       }
@@ -415,12 +432,6 @@ function Integrations() {
             );
           })}
         </div>
-
-        {(successMsg || error) &&
-          setTimeout(() => {
-            dispatch(setSuccessMsg(""));
-            dispatch(setIntegrationsError(""));
-          }, 3000)}
       </div>
     </div>
   );
