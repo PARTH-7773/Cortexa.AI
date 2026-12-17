@@ -59,13 +59,13 @@ const integrationSchema = new mongoose.Schema(
     services: [
       {
         type: String,
-        enum: ["gmail", "instagram", "google_calendar"],
+        enum: ["gmail", "instagram", "google_calender"],
       },
     ],
     providerAccountId: {
       type: String,
       required: true,
-      trim: true
+      trim: true,
     },
     account: accountSchema,
     tokens: tokenSchema,
@@ -96,17 +96,18 @@ const integrationSchema = new mongoose.Schema(
   },
   { timestamps: true },
 );
-integrationSchema.index({ userId: 1, provider: 1, providerAccountId: 1 }, { unique: true });
-integrationSchema.index({ userId: 1, services: 1, status: 1 })
+integrationSchema.index(
+  { userId: 1, provider: 1, providerAccountId: 1 },
+  { unique: true },
+);
+integrationSchema.index({ userId: 1, services: 1, status: 1 });
 
 integrationSchema.methods.markAsUsed = async function () {
   this.lastUsedAt = new Date();
-}
+};
 
 const Integration = mongoose.model("Integration", integrationSchema);
 export default Integration;
-
-
 
 // import mongoose from "mongoose";
 

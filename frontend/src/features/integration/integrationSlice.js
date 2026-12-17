@@ -7,11 +7,11 @@ const defaultIntegrationState = (extra = {}) => ({
 
 const initialState = {
   integrations: {
-    gmail: defaultIntegrationState({
+    email: defaultIntegrationState({
       email: null,
       displayName: null,
     }),
-    google_calendar: defaultIntegrationState({
+    google_calender: defaultIntegrationState({
       email: null,
       displayName: null,
     }),
@@ -65,18 +65,18 @@ const integrationsSlice = createSlice({
     },
     setIntegrations(state, action) {
       const payload = action.payload || {};
-      if (payload.gmail) {
-        state.integrations.gmail = {
-          ...state.integrations.gmail,
-          ...payload.gmail,
-          connected: Boolean(payload.gmail.connected),
+      if (payload.email) {
+        state.integrations.email = {
+          ...state.integrations.email,
+          ...payload.email,
+          connected: Boolean(payload.email.connected),
         };
       }
-      if (payload.google_calendar) {
-        state.integrations.google_calendar = {
-          ...state.integrations.google_calendar,
-          ...payload.google_calendar,
-          connected: Boolean(payload.google_calendar.connected),
+      if (payload.google_calender) {
+        state.integrations.google_calender = {
+          ...state.integrations.google_calender,
+          ...payload.google_calender,
+          connected: Boolean(payload.google_calender.connected),
         };
       }
       if (payload.instagram) {
@@ -90,11 +90,11 @@ const integrationsSlice = createSlice({
     markProviderDisconnected(state, action) {
       const provider = action.payload;
       if (provider === "google") {
-        state.integrations.gmail = defaultIntegrationState({
+        state.integrations.email = defaultIntegrationState({
           email: null,
           displayName: null,
         });
-        state.integrations.google_calendar = defaultIntegrationState({
+        state.integrations.google_calender = defaultIntegrationState({
           email: null,
           displayName: null,
         });

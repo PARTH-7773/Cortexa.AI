@@ -108,7 +108,7 @@ const googleCallback = async (req, res) => {
     }
 
     connection.services = [
-      ...new Set([...(connection.services || []), "gmail", "google_calendar"]),
+      ...new Set([...(connection.services || []), "gmail", "google_calender"]),
     ];
 
     connection.account = {
@@ -245,7 +245,7 @@ const instagramCallback = async (req, res) => {
         `${config.FRONTEND_URL}/integration/instagram=error_no_account`,
       );
     }
-    const dynamicAccountId = instagramAccounts[0];
+    const dynamicAccountId = instagramAccounts[0].id;
 
     const profile = await axios.get(
       `https://graph.facebook.com/${config.INSTAGRAM_GRAPH_VERSION}/${dynamicAccountId}`,
@@ -261,7 +261,7 @@ const instagramCallback = async (req, res) => {
     const filter = {
       userId: decoded.userId,
       provider: "instagram",
-      providerAccountId: profile.id,
+      providerAccountId: profile.data.id,
     };
 
     let connection = await Integration.findOne(filter).select(
@@ -293,9 +293,7 @@ const instagramCallback = async (req, res) => {
       connection.tokens.accessToken = encrypt(userAccessToken);
     }
 
-    if (tokenResponse.data.expiry_date) {
-      connection.tokens.expiresAt = null;
-    }
+    connection.tokens.expiresAt = null;
     connection.status = "connected";
     connection.connectedAt = new Date();
     await connection.save();
@@ -332,15 +330,15 @@ const getIntegrations = async (req, res) => {
       success: true,
       message: "Integrations Fetched",
       integrations: {
-        gmail: {
+        email: {
           connected: googleIntegrations?.services?.includes("gmail") || false,
           email: googleIntegrations?.account?.email || null,
           displayName: googleIntegrations?.account?.displayName || null,
           avatarUrl: googleIntegrations?.account?.avatarUrl || null,
         },
-        google_calendar: {
+        google_calender: {
           connected:
-            googleIntegrations?.services?.includes("google_calendar") || false,
+            googleIntegrations?.services?.includes("google_calender") || false,
           email: googleIntegrations?.account?.email || null,
           displayName: googleIntegrations?.account?.displayName || null,
           avatarUrl: googleIntegrations?.account?.avatarUrl || null,

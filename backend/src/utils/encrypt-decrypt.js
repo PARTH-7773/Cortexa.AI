@@ -12,7 +12,7 @@ const getKey = () => {
 };
 
 export const encrypt = (text) => {
-  const iv = crypto.randomBytes(12);
+  const iv = crypto.randomBytes(16);
   const cipher = crypto.createCipheriv("aes-256-gcm", getKey(), iv);
 
   const encrypted = Buffer.concat([
@@ -54,25 +54,6 @@ export const decrypt = (value) => {
 // `node -e "console.log(crypto.randomBytes(32).toString('hex'))"`
 
 // Once you save this, restart your backend and test connecting Google again.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 // import crypto from "crypto"
 // import config from "../config/ENV.config.js"

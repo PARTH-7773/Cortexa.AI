@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, Mail } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Check, Mail, Unplug } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
@@ -9,6 +9,7 @@ import Logo from "@/assets/Orbiting Circuit C Emblem.png";
 
 import useIntegration from "@/features/integration/hooks/useIntegration";
 import {
+  markProviderDisconnected,
   setConnectingProvider,
   setDisconnectingProvider,
   setIntegrations,
@@ -23,7 +24,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@base-ui/react";
+import { Button } from "@/components/ui/button";
 
 const integrationsList = [
   {
@@ -34,7 +35,7 @@ const integrationsList = [
     provider: "google",
   },
   {
-    id: "googleCalender",
+    id: "google_calender",
     name: "Google Calender",
     description: "Manage your calender events using the AI agent.",
     icon: SlCalender,
@@ -74,7 +75,6 @@ function Integrations() {
 
   const mainRef = useRef(null);
 
-  console.log(integrations);
   useEffect(() => {
     const el = mainRef.current;
     if (!el) return;
@@ -112,21 +112,26 @@ function Integrations() {
     };
   }, []);
 
-  const handleProviderConnect = async (id) => {
+  const handleProviderConnect = async (_id) => {
+    const id =
+      _id == "email" || _id == "google_calender" ? "google" : "instagram";
+
+    console.log(_id, id);
     try {
       dispatch(setIntegrationsLoading(true));
-      dispatch(setConnectingProvider(id));
+      dispatch(setConnectingProvider(_id));
       if (
-        String(id) === "google" ||
-        String(id) === "googleCalender" ||
-        String(id) === "instagram"
+        String(_id) === "google" ||
+        String(_id) === "email" ||
+        String(_id) === "google_calender" ||
+        String(_id) === "instagram"
       ) {
         const res = await ConnectProvider(id);
-
+        console.log(res);
         if (!res.data) {
-          throw new Error(`${String(id)} authorization URL not received.`);
+          throw new Error(`${String(_id)} authorization URL not received.`);
         }
-        if (res?.success) {
+        if (!res?.success) {
           dispatch(
             setIntegrationsError(
               res?.response?.data?.message ||
@@ -152,26 +157,29 @@ function Integrations() {
       dispatch(setIntegrationsLoading(false));
     }
   };
-  const handleDisconnect = async (id) => {
+
+  const handleDisconnect = async (_id) => {
+    const id =
+      _id == "email" || _id == "google_calender" ? "google" : "instagram";
     try {
       dispatch(setIntegrationsLoading(true));
-      dispatch(setDisconnectingProvider(id));
+      dispatch(setDisconnectingProvider(_id));
       const confirm = window.confirm(
-        `Are you sure you want to disconnect ${id.toUpperCase()} ?`,
+        `Are you sure you want to disconnect ${_id.toUpperCase()} ?`,
       );
       if (!confirm) {
         return;
       }
       const res = await DisconnectProvider(String(id));
+      dispatch(markProviderDisconnected(id));
       dispatch(
         setSuccessMsg(
           res?.data?.message ||
             res?.message ||
-            `${id.toUpperCase()} disconnected Successfully`,
+            `${_id.toUpperCase()} disconnected Successfully`,
         ),
       );
       dispatch(setDisconnectingProvider(null));
-      window.location.assign(res.data);
       return;
     } catch (err) {
       const message =
@@ -364,7 +372,7 @@ function Integrations() {
                         {item.description}
                       </CardDescription>
 
-                      {!connected && (
+                      {connected && (
                         <p className="pt-1 text-xs text-zinc-500">
                           {integration?.email ||
                             integration?.username ||
@@ -379,9 +387,23 @@ function Integrations() {
                       <Button
                         variant="outline"
                         disabled={isDisconnecting}
-                      ></Button>
+                        onClick={() => handleDisconnect(item.id)}
+                        className={`p-5 rounded-xl border-red-400/20 bg-red-400/[0.06] text-red-300 hover:bg-red-400/10 hover:text-red-200 `}
+                      >
+                        <Unplug className="mr-2 h-4 w-4" />
+                        {isConnecting ? "Disconnecting.." : "Disconnect"}
+                      </Button>
                     ) : (
-                      ""
+                      <Button
+                        disabled={isConnecting}
+                        onClick={() => handleProviderConnect(item.id)}
+                        className={
+                          "p-2 flex items-center justify-center gap-1 rounded-xl border-0 bg-white text-zinc-900 hover:bg-zinc-200 hover:text-zinc-900"
+                        }
+                      >
+                        {isConnecting ? "Connecting..." : "Connect"}
+                        {!isConnecting && <ArrowUpRight className="h-4 w-4" />}
+                      </Button>
                     )}
                   </div>
                 </CardContent>
