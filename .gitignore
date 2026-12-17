@@ -20,7 +20,7 @@ node_modules/
 serviceAccountKey.json
 REAL-firebase.js
 **/serviceAccountKey.json
-firebase-adminsdk*.json
+firebase-adminsdk*.json     
 **/firebase-adminsdk*.json
 client_secret*.json
 credentials.json

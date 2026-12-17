@@ -1,4 +1,4 @@
-import { ArrowLeft, Mail } from "lucide-react";
+import { ArrowLeft, Check, Mail } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
@@ -16,6 +16,14 @@ import {
   setIntegrationsLoading,
   setSuccessMsg,
 } from "@/features/integration/integrationSlice";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardTitle,
+} from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@base-ui/react";
 
 const integrationsList = [
   {
@@ -66,6 +74,7 @@ function Integrations() {
 
   const mainRef = useRef(null);
 
+  console.log(integrations);
   useEffect(() => {
     const el = mainRef.current;
     if (!el) return;
@@ -143,7 +152,6 @@ function Integrations() {
       dispatch(setIntegrationsLoading(false));
     }
   };
-
   const handleDisconnect = async (id) => {
     try {
       dispatch(setIntegrationsLoading(true));
@@ -302,9 +310,87 @@ function Integrations() {
         )}
 
         <div className="space-y-4">
-          {integrations?.map((item) => {
-            const integration = "";
-            console.log(item);
+          {integrationsList?.map((item) => {
+            const integration = integrations[item?.id];
+            const connected = Boolean(integration?.connected);
+            const Icon = item.icon;
+            const isConnecting = connectingProvider == item?.id;
+            const isDisconnecting = disconnectingProvider == item?.id;
+            return (
+              <Card
+                key={item.id}
+                className={`rounded-2xl border border-white/10 bg-white/[0.04] text-white shadow-[0_20px_60px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-xl transition hover:border-white/25 hover:bg-white/[0.06]`}
+              >
+                <CardContent
+                  className={`flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:justify-between`}
+                >
+                  <div className="flex items-start gap-4">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-zinc-900 shadow-[0_8px_24px_rgba(255,255,255,0.1)]">
+                      <Icon className="h-5 w-5" />
+                    </div>
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h2 className="font-medium text-white">{item.name}</h2>
+
+                        {connected && (
+                          <Badge
+                            variant="secondary"
+                            className={`gap-1 border-emerald-400/20 bg-emerald-400/10 font-normal text-emerald-300`}
+                          >
+                            <Check className="h-3 w-3" />
+                            Connected
+                          </Badge>
+                        )}
+
+                        {/* {connected ? (
+                          <div className="inline-flex items-center gap-2">
+                            <span className="h-2 w-2 rounded-full bg-green-500"></span>
+                            <span className="text-xs text-green-300">
+                              Connected
+                            </span>
+                          </div>
+                        ) : (
+                          <div className="inline-flex items-center gap-2">
+                            <span className="h-2 w-2 rounded-full bg-red-500"></span>
+                            <span className="text-xs text-red-300">
+                              Disconnected
+                            </span>
+                          </div>
+                        )} */}
+                      </div>
+
+                      <CardTitle className={`sr-only`}>{item.name}</CardTitle>
+                      <CardDescription className="max-w-md leading-relaxed text-zinc-500">
+                        {item.description}
+                      </CardDescription>
+
+                      {!connected && (
+                        <p className="pt-1 text-xs text-zinc-500">
+                          {integration?.email ||
+                            integration?.username ||
+                            integration?.displayName}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex shrink-0 gap-2">
+                    {connected ? (
+                      <Button
+                        variant="outline"
+                        disabled={isDisconnecting}
+                      ></Button>
+                    ) : (
+                      ""
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+              // <div key={item.id}>
+              //   <h2>{item.name}</h2>
+              //   <p>{item.description}</p>
+              // </div>
+            );
           })}
         </div>
 
