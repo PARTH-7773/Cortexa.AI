@@ -16,7 +16,6 @@ const requiredKeys = [
   "INSTAGRAM_APP_ID",
   "INSTAGRAM_APP_SECRET",
   "INSTAGRAM_GRAPH_VERSION",
-  ,
   "MCP_AUTH_SECRET",
 ];
 for (const key of requiredKeys) {

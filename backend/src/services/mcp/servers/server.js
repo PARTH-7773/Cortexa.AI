@@ -2,14 +2,13 @@ import { McpServer } from "@modelcontextprotocol/server";
 import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
 import { TavilySearch } from "@langchain/tavily";
-// import dotenv from "dotenv";
+
+import { verifyAuthMCPToken } from "../../../utils/mcpAuth.js";
+import config from "../../../config/ENV.config.js";
+
 // import { fileURLToPath } from "node:url";
 // import path from "node:path";
-import config from "../../../config/ENV.config.js";
-import { verifyAuthMCPToken } from "../../../utils/utils.js";
-
 // const _dirname = path.dirname(fileURLToPath(import.meta.url));
-
 // dotenv.config({ path: path.resolve(_dirname, "../../../../.env") });
 
 const server = new McpServer({
@@ -44,7 +43,7 @@ server.registerTool(
         ],
       };
     } catch (err) {
-      console.error(err);
+      console.error("web_search MCP tool error:", err);
       return {
         content: [
           {

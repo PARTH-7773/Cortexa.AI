@@ -2,7 +2,11 @@ import jwt from "jsonwebtoken";
 import axios from "axios";
 
 import config from "../config/ENV.config.js";
-import { googleOAuthClient, scopes } from "../config/googleOAuth.js";
+import {
+  createGoogleOAuthClient,
+  googleOAuthClient,
+  scopes,
+} from "../config/googleOAuth.js";
 import { google } from "googleapis";
 import Integration from "../models/integration.model.js";
 import { encrypt } from "../utils/encrypt-decrypt.js";
@@ -21,13 +25,14 @@ const connectGoogle = async (req, res) => {
       config.JWT_SECRET,
       { expiresIn: "10m" },
     );
-    const URL = googleOAuthClient.generateAuthUrl({
+
+    const URL = createGoogleOAuthClient().generateAuthUrl({
       access_type: "offline",
       prompt: "consent",
       scope: scopes,
       state: state,
     });
-
+    console.log(URL);
     return res.status(200).json({
       success: true,
       message: "Google OAuth URL generated",
@@ -72,9 +77,9 @@ const googleCallback = async (req, res) => {
         message: "Invalid Google auth state",
       });
     }
-
-    const { tokens } = await googleOAuthClient.getToken(code);
-    googleOAuthClient.setCredentials(tokens);
+    const oauthClient = createGoogleOAuthClient();
+    const { tokens } = await oauthClient.getToken(code);
+    oauthClient.setCredentials(tokens);
 
     const oauth2 = google.oauth2({
       version: "v2",
@@ -240,7 +245,7 @@ const instagramCallback = async (req, res) => {
     if (!instagramAccounts || instagramAccounts.length === 0) {
       console.log("No assigned Instagram account found for this user.");
       return res.redirect(
-        `${config.FRONTEND_URL}/integration/instagram=error_no_account`,
+        `${config.FRONTEND_URL}/integration?instagram=error_no_account`,
       );
     }
     const dynamicAccountId = instagramAccounts[0].id;
