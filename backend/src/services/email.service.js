@@ -1,7 +1,6 @@
-import { createGoogleOAuthClient } from "../config/googleOAuth";
-import Integration from "../models/integration.model";
-
-import { decrypt } from "../utils/encrypt-decrypt";
+import { createGoogleOAuthClient } from "../config/googleOAuth.js";
+import Integration from "../models/integration.model.js";
+import { decrypt } from "../utils/encrypt-decrypt.js";
 
 async function getAuthorizedEmailClient(userId) {
   if (!userId) {
