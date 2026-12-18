@@ -6,6 +6,7 @@ import { TavilySearch } from "@langchain/tavily";
 // import { fileURLToPath } from "node:url";
 // import path from "node:path";
 import config from "../../../config/ENV.config.js";
+import { verifyAuthMCPToken } from "../../../utils/utils.js";
 
 // const _dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -65,6 +66,7 @@ server.registerTool(
     description:
       "Send and email through the authenticated user's connected Gmail account, Only execute after explicite user approval",
     inputSchema: z.object({
+      authToken: z.string().trim().min(1),
       to: z
         .string()
         .trim()
@@ -81,8 +83,9 @@ server.registerTool(
         .max(2000, "Body cannot be more than 1000 characters"),
     }),
   },
-  async ({ to, subject, body }) => {
+  async ({ authToken, to, subject, body }) => {
     try {
+      const userId = verifyAuthMCPToken(authToken);
     } catch (err) {}
   },
 );

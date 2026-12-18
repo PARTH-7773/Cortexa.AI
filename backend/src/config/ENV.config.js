@@ -16,6 +16,8 @@ const requiredKeys = [
   "INSTAGRAM_APP_ID",
   "INSTAGRAM_APP_SECRET",
   "INSTAGRAM_GRAPH_VERSION",
+  ,
+  "MCP_AUTH_SECRET",
 ];
 for (const key of requiredKeys) {
   if (!process.env[key]) {
@@ -39,6 +41,7 @@ const config = {
   INSTAGRAM_APP_ID: process.env.INSTAGRAM_APP_ID,
   INSTAGRAM_APP_SECRET: process.env.INSTAGRAM_APP_SECRET,
   INSTAGRAM_GRAPH_VERSION: process.env.INSTAGRAM_GRAPH_VERSION,
+  MCP_AUTH_SECRET: process.env.MCP_AUTH_SECRET,
 };
 
 export default config;
