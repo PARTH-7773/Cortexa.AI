@@ -21,8 +21,8 @@ const connectGoogle = async (req, res) => {
       config.JWT_SECRET,
       { expiresIn: "10m" },
     );
-
-    const URL = createGoogleOAuthClient().generateAuthUrl({
+    const oauthClient = createGoogleOAuthClient();
+    const URL = oauthClient.generateAuthUrl({
       access_type: "offline",
       prompt: "consent",
       scope: scopes,

@@ -3,13 +3,31 @@ import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
 import { TavilySearch } from "@langchain/tavily";
 
-import { verifyAuthMCPToken } from "../../../utils/mcpAuth.js";
 import config from "../../../config/ENV.config.js";
+import mongoose from "mongoose";
 
 // import { fileURLToPath } from "node:url";
 // import path from "node:path";
 // const _dirname = path.dirname(fileURLToPath(import.meta.url));
 // dotenv.config({ path: path.resolve(_dirname, "../../../../.env") });
+
+const [{ default: connectDB }, { verifyAuthMCPToken }, {}] = Promise.all([
+  import("../../../config/db.config.js"),
+  import("../../../utils/mcpAuth.js"),
+  import("../../../services/email.service.js"),
+]);
+
+let dbPromise = null;
+async function ensureDB() {
+  if (mongoose.connection.readyState === 1) return;
+  if (!dbPromise) {
+    dbPromise = Promise.resolve(connectDB()).finally(() => {
+      dbPromise = null;
+    });
+  }
+
+  await dbPromise;
+}
 
 const server = new McpServer({
   name: "cortexa_ai_mcp_server",
@@ -85,6 +103,7 @@ server.registerTool(
   async ({ authToken, to, subject, body }) => {
     try {
       const userId = verifyAuthMCPToken(authToken);
+      await ensureDB();
     } catch (err) {}
   },
 );
