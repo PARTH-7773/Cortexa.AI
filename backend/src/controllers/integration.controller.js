@@ -2,11 +2,7 @@ import jwt from "jsonwebtoken";
 import axios from "axios";
 
 import config from "../config/ENV.config.js";
-import {
-  createGoogleOAuthClient,
-  googleOAuthClient,
-  scopes,
-} from "../config/googleOAuth.js";
+import { createGoogleOAuthClient, scopes } from "../config/googleOAuth.js";
 import { google } from "googleapis";
 import Integration from "../models/integration.model.js";
 import { encrypt } from "../utils/encrypt-decrypt.js";
@@ -32,7 +28,7 @@ const connectGoogle = async (req, res) => {
       scope: scopes,
       state: state,
     });
-    console.log(URL);
+
     return res.status(200).json({
       success: true,
       message: "Google OAuth URL generated",
@@ -83,7 +79,7 @@ const googleCallback = async (req, res) => {
 
     const oauth2 = google.oauth2({
       version: "v2",
-      auth: googleOAuthClient,
+      auth: oauthClient,
     });
 
     const { data: profile } = await oauth2.userinfo.get();

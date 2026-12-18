@@ -3,9 +3,8 @@ import config from "./ENV.config.js";
 
 let cached = globalThis._mongooseCache;
 if (!cached) {
-  cached = globalThis._mongooseCache = { conn: null, promise: null }
+  cached = globalThis._mongooseCache = { conn: null, promise: null };
 }
-
 
 async function connectDB() {
   if (cached.conn && mongoose.connection.readyState === 1) {
@@ -13,16 +12,17 @@ async function connectDB() {
   }
 
   if (!cached.promise) {
-    cached.promise = mongoose.connect(config.MONGO_URL, {
-      maxPoolSize: 5,
-      minPoolSize: 0,
-      maxIdleTimeMS: 30000,
-      serverSelectionTimeoutMS: 5000,
-      socketTimeoutMS: 45000,
-    })
+    cached.promise = mongoose
+      .connect(config.MONGO_URL, {
+        maxPoolSize: 5,
+        minPoolSize: 0,
+        maxIdleTimeMS: 30000,
+        serverSelectionTimeoutMS: 5000,
+        socketTimeoutMS: 45000,
+      })
       .then((mongooseInstance) => {
-        console.log("DB Connected.")
-        return mongooseInstance.connection
+        console.log("DB Connected.");
+        return mongooseInstance.connection;
       })
       .catch((err) => {
         cached.promise = null;
@@ -30,13 +30,10 @@ async function connectDB() {
       });
   }
   cached.conn = await cached.promise;
-  return cached.conn
+  return cached.conn;
 }
 
-
-
 export default connectDB;
-
 
 // import mongoose from "mongoose";
 // import config from "./ENV.config.js";
