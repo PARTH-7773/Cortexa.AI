@@ -153,7 +153,7 @@ function App() {
 
       {/* Protected Studio Routes */}
       <Route element={<Protectedroute />}>
-        <Route path="/" element={<NewHome />} />
+        <Route path="/" element={<Home />} />
         <Route path="/home" element={<Home />} />
         <Route path="/old/home" element={<Navigate to="/" replace />} />
         <Route path="/agents/old" element={<Agents />} />
