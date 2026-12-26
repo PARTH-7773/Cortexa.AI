@@ -153,15 +153,16 @@ function App() {
 
       {/* Protected Studio Routes */}
       <Route element={<Protectedroute />}>
-        <Route path="/" element={<NewHome />} />
-        <Route path="/old/home" element={<Home />} />
-        <Route path="/home" element={<Navigate to="/" replace />} />
-        <Route path="/agents" element={<Agents />} />
-        <Route path="/agents/old" element={<OldAgents />} />
-        <Route path="/agent/new" element={<CreateAgent />} />
+        <Route path="/" element={<Home />} />
+        <Route path="/home" element={<Home />} />
+        <Route path="/new/home" element={<NewHome />} />
+        <Route path="/old/home" element={<Navigate to="/" replace />} />
+        <Route path="/agents/old" element={<Agents />} />
+        <Route path="/agents" element={<OldAgents />} />
         <Route path="/agents/new" element={<CreateAgent />} />
-        <Route path="/integration" element={<Integrations />} />
-        <Route path="/ai-integration" element={<AIIntegration />} />
+        <Route path="/agent/new" element={<CreateAgent />} />
+        <Route path="/ai-integration" element={<Integrations />} />
+        <Route path="/integration" element={<AIIntegration />} />
       </Route>
 
       {/* 404 Not Found */}
