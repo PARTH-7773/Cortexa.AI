@@ -6,7 +6,7 @@ async function getAuthorizedEmailClient(userId) {
   if (!userId) {
     throw new Error("userId is required to access Gmail");
   }
-  
+
   const connection = await Integration.findOne({
     userId,
     provider: "google",
@@ -43,19 +43,25 @@ async function getAuthorizedEmailClient(userId) {
       const update = {};
       if (tokens.access_token) {
         update["tokens.accessToken"] = encrypt(tokens.access_token);
-      } if (tokens.refresh_token) {
-        update['tokens.refreshToken'] = encrypt(tokens.refresh_token);
-      } if (tokens.expiry_date) {
-        update['tokens.expiresAt'] = new Date(tokens.expiry_date);
-      } if (Object.keys(update).length > 0) {
-        await Integration.updateOne({ _id: connection._id }, { $set: update })
+      }
+      if (tokens.refresh_token) {
+        update["tokens.refreshToken"] = encrypt(tokens.refresh_token);
+      }
+      if (tokens.expiry_date) {
+        update["tokens.expiresAt"] = new Date(tokens.expiry_date);
+      }
+      if (Object.keys(update).length > 0) {
+        await Integration.updateOne({ _id: connection._id }, { $set: update });
       }
     } catch (persistErr) {
-        console.error("[gmail.service] Failed to persist refreshed tokens:", persistErr.message);
-     }
+      console.error(
+        "[gmail.service] Failed to persist refreshed tokens:",
+        persistErr.message,
+      );
+    }
   });
 
   return {
-    gmail
-  }
+    gmail,
+  };
 }
