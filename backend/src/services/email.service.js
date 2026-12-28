@@ -1,3 +1,4 @@
+import { google } from "googleapis";
 import { createGoogleOAuthClient } from "../config/googleOAuth.js";
 import Integration from "../models/integration.model.js";
 import { decrypt, encrypt } from "../utils/encrypt-decrypt.js";
@@ -62,6 +63,7 @@ async function getAuthorizedEmailClient(userId) {
   });
 
   return {
-    gmail,
+    gmail: google.gmail({ version: "v1", auth: oauthClient }),
+    senderEmail: connection?.account?.email,
   };
 }
