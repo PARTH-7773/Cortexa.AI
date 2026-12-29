@@ -17,7 +17,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
-import { ReactLenis, useLenis } from "lenis/react";
+import { useLenis } from "lenis/react";
 import "lenis/dist/lenis.css";
 
 import { Button } from "@/components/ui/button";
@@ -118,7 +118,7 @@ function Home() {
   const [headerHidden, setHeaderHidden] = useState(false);
   const [spotlight, setSpotlight] = useState({ x: 0, y: 0, active: false });
 
-  const lenisRef = useRef(null);
+  const scrollContainerRef = useRef(null);
   const heroRef = useRef(null);
   const composerRef = useRef(null);
   const searchInputRef = useRef(null);
@@ -126,6 +126,7 @@ function Home() {
   const lastScrollTopRef = useRef(0);
   const chatEndRef = useRef(null);
   const hasSentMessageRef = useRef(false);
+  const prevMessagesLenRef = useRef(messages.length);
   const shownToastKeyRef = useRef(null);
   const hasFetchedAgentsRef = useRef(false);
   const closeToastTimerRef = useRef(null);
@@ -189,7 +190,9 @@ function Home() {
     if ("scrollRestoration" in window.history) {
       window.history.scrollRestoration = "manual";
     }
-    lenisRef.current?.lenis?.scrollTo(0, { immediate: true });
+    if (scrollContainerRef.current) {
+      scrollContainerRef.current.scrollTop = 0;
+    }
     lastScrollTopRef.current = 0;
   }, []);
 
@@ -293,22 +296,51 @@ function Home() {
   }
 
   useEffect(() => {
+    const prevLen = prevMessagesLenRef.current;
+    prevMessagesLenRef.current = messages.length;
+
     if (!hasSentMessageRef.current) return;
+    if (messages.length <= prevLen && !isSending) return;
+
     const id = requestAnimationFrame(() => {
-      if (lenisRef.current?.lenis && chatEndRef.current) {
-        lenisRef.current.lenis.scrollTo(chatEndRef.current, {
-          offset: 120,
-          duration: 0.85,
+      const container = scrollContainerRef.current;
+      if (container) {
+        container.scrollTo({
+          top: container.scrollHeight,
+          behavior: "smooth",
         });
       } else {
         chatEndRef.current?.scrollIntoView({
           behavior: "smooth",
-          block: "nearest",
+          block: "end",
         });
       }
     });
+
     return () => cancelAnimationFrame(id);
   }, [messages.length, isSending]);
+
+  const handleContainerScroll = (e) => {
+    const el = e.currentTarget;
+    const currentTop = el.scrollTop;
+    const maxScroll = el.scrollHeight - el.clientHeight;
+    const prevTop = lastScrollTopRef.current;
+
+    setScrollY(currentTop);
+    setScrollProgress(
+      maxScroll > 0 ? Math.min(Math.max(currentTop / maxScroll, 0), 1) : 0,
+    );
+
+    if (currentTop <= 24) {
+      setHeaderHidden(false);
+    } else if (currentTop > prevTop + 4 && currentTop > 64) {
+      setHeaderHidden(true);
+    } else if (currentTop < prevTop - 4) {
+      setHeaderHidden(false);
+    }
+
+    lastScrollTopRef.current = currentTop;
+  };
 
   const handleHeroMouseMove = (e) => {
     if (!heroRef.current) return;
@@ -526,6 +558,24 @@ function Home() {
         .liquid-card-subtle:hover::before {
           opacity: 1;
           animation: liquidSheen 2.4s ease infinite;
+        }
+
+        .cortexa-scroll {
+          scrollbar-width: thin;
+          scrollbar-color: rgba(255, 255, 255, 0.24) transparent;
+        }
+        .cortexa-scroll::-webkit-scrollbar {
+          width: 8px;
+        }
+        .cortexa-scroll::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        .cortexa-scroll::-webkit-scrollbar-thumb {
+          background: rgba(255, 255, 255, 0.22);
+          border-radius: 9999px;
+        }
+        .cortexa-scroll::-webkit-scrollbar-thumb:hover {
+          background: rgba(255, 255, 255, 0.36);
         }
 
         @keyframes msgPop {
@@ -751,15 +801,12 @@ function Home() {
           </div>
         </header>
 
-        {/* Lenis Smooth-Scrollable Workspace */}
-        <ReactLenis
-          ref={lenisRef}
-          options={{
-            lerp: 0.09,
-            smoothWheel: true,
-            wheelMultiplier: 1,
-          }}
-          className="min-h-0 flex-1 overflow-y-auto"
+        {/* Scrollable Workspace */}
+        <div
+          ref={scrollContainerRef}
+          onScroll={handleContainerScroll}
+          data-lenis-prevent
+          className="cortexa-scroll min-h-0 flex-1 overflow-y-auto"
         >
           <div className="mx-auto w-full max-w-3xl px-4 pt-6 pb-8 sm:px-6 sm:pt-8">
             {messages.length === 0 ? (
@@ -849,8 +896,8 @@ function Home() {
                     <div
                       className={`rounded-2xl px-4 py-3 text-xs leading-relaxed sm:text-sm ${
                         msg.role === "user"
-                          ? "w-fit max-w-[85%] bg-white font-medium text-zinc-950 shadow-[0_8px_28px_rgba(255,255,255,0.14)] sm:max-w-[75%] md:max-w-[68%]"
-                          : "w-fit liquid-card-subtle text-zinc-200"
+                          ? "w-fit max-w-[80%] bg-white font-medium text-zinc-950 shadow-[0_8px_28px_rgba(255,255,255,0.14)] sm:max-w-[70%] md:max-w-[75%]"
+                          : "liquid-card-subtle w-fit text-zinc-200"
                       }`}
                     >
                       {msg.role === "assistant" ? (
@@ -871,30 +918,6 @@ function Home() {
                         </p>
                       )}
                     </div>
-
-                    {/* <div
-                      className={`max-w-[100%] rounded-2xl px-4 py-3 text-xs leading-relaxed  sm:text-sm ${
-                        msg.role === "user"
-                          ? "bg-white font-medium text-zinc-950 md:max-w-[68%] max-sm:w-4/5 flex-wrap shadow-[0_8px_28px_rgba(255,255,255,0.14)] sm:max-w-[75%] md:max-w-[68%]"
-                          : "liquid-card-subtle text-zinc-200 w-full"
-                      }`}
-                     >
-                      {msg.role === "assistant" ? (
-                        <>
-                          <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-medium text-zinc-400">
-                            {activeAgent ? (
-                              <Bot size={12} className="text-violet-300" />
-                            ) : (
-                              <Sparkles size={12} className="text-violet-300" />
-                            )}
-                            <span>{activeAgentName}</span>
-                          </div>
-                          <MarkdownMessage content={msg.context} />
-                        </>
-                      ) : (
-                        <p className="whitespace-pre-wrap ">{msg.context}</p>
-                      )}
-                    </div> */}
                   </div>
                 ))}
 
@@ -914,7 +937,7 @@ function Home() {
               </section>
             )}
           </div>
-        </ReactLenis>
+        </div>
 
         {/* Bottom Composer Outside Scroll Container */}
         <div
@@ -946,7 +969,7 @@ function Home() {
 
               <div
                 data-lenis-prevent
-                className="max-h-52 space-y-0.5 overflow-y-auto p-1"
+                className="cortexa-scroll max-h-52 space-y-0.5 overflow-y-auto p-1"
               >
                 <button
                   type="button"
