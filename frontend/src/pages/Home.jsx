@@ -847,10 +847,10 @@ function Home() {
                     }`}
                   >
                     <div
-                      className={`max-w-[100%] rounded-2xl px-4 py-3 text-xs leading-relaxed  sm:text-sm ${
+                      className={`rounded-2xl px-4 py-3 text-xs leading-relaxed sm:text-sm ${
                         msg.role === "user"
-                          ? "bg-white font-medium text-zinc-950 md:max-w-[68%] max-sm:w-4/5 sm:max-w-[65%] flex-wrap shadow-[0_8px_28px_rgba(255,255,255,0.14)]"
-                          : "liquid-card-subtle text-zinc-200 sm:max-w-[100%]"
+                          ? "w-fit max-w-[85%] bg-white font-medium text-zinc-950 shadow-[0_8px_28px_rgba(255,255,255,0.14)] sm:max-w-[75%] md:max-w-[68%]"
+                          : "w-fit liquid-card-subtle text-zinc-200"
                       }`}
                     >
                       {msg.role === "assistant" ? (
@@ -866,9 +866,35 @@ function Home() {
                           <MarkdownMessage content={msg.context} />
                         </>
                       ) : (
-                        <p className="whitespace-pre-wrap">{msg.context}</p>
+                        <p className="break-words whitespace-pre-wrap">
+                          {msg.context}
+                        </p>
                       )}
                     </div>
+
+                    {/* <div
+                      className={`max-w-[100%] rounded-2xl px-4 py-3 text-xs leading-relaxed  sm:text-sm ${
+                        msg.role === "user"
+                          ? "bg-white font-medium text-zinc-950 md:max-w-[68%] max-sm:w-4/5 flex-wrap shadow-[0_8px_28px_rgba(255,255,255,0.14)] sm:max-w-[75%] md:max-w-[68%]"
+                          : "liquid-card-subtle text-zinc-200 w-full"
+                      }`}
+                     >
+                      {msg.role === "assistant" ? (
+                        <>
+                          <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-medium text-zinc-400">
+                            {activeAgent ? (
+                              <Bot size={12} className="text-violet-300" />
+                            ) : (
+                              <Sparkles size={12} className="text-violet-300" />
+                            )}
+                            <span>{activeAgentName}</span>
+                          </div>
+                          <MarkdownMessage content={msg.context} />
+                        </>
+                      ) : (
+                        <p className="whitespace-pre-wrap ">{msg.context}</p>
+                      )}
+                    </div> */}
                   </div>
                 ))}
 
