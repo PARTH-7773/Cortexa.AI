@@ -7,6 +7,10 @@ import mongoose from "mongoose";
 import config from "../../../config/ENV.config.js";
 import connectDB from "../../../config/db.config.js";
 import { verifyAuthMCPToken } from "../../../utils/mcpAuth.js";
+import Integration from "../../../models/integration.model.js";
+import { decrypt } from "../../../utils/encrypt-decrypt.js";
+import { createGoogleOAuthClient } from "../../../config/googleOAuth.js";
+import { google } from "googleapis";
 
 // import { fileURLToPath } from "node:url";
 // import path from "node:path";
@@ -41,6 +45,28 @@ const tavilySearch = new TavilySearch({
   topic: "general",
   tavilyApiKey: config.TAVILY_API_KEY,
 });
+
+const getGoogleAuthClient = async (userId, requiredServices) => {
+  await ensureDB();
+  const integration = await Integration.findOne({
+    userId,
+    provider: "google",
+    services: requiredServices,
+    status: "connected",
+  }).select("+tokens.refreshToken");
+
+  if (!integration || !integration.tokens.refreshToken) {
+    throw new Error(
+      "Google integration not found for the required services. Please connect Google integration.",
+    );
+  }
+
+  const refresh_token = decrypt(integration?.tokens?.refreshToken);
+  const OAuthClient = createGoogleOAuthClient();
+
+  OAuthClient.setCredentials({ refresh_token });
+  return OAuthClient;
+};
 
 server.registerTool(
   "web_search",
@@ -105,8 +131,61 @@ server.registerTool(
   async ({ authToken, to, subject, body }) => {
     try {
       const userId = verifyAuthMCPToken(authToken);
-      await ensureDB();
-    } catch (err) {}
+      const oauthClient = await getGoogleAuthClient(userId, "gmail");
+      const gmail = google.gmail({ version: "v1", auth: oauthClient });
+
+      const base64Subject = Buffer.from(subject, "utf8").toString("base64");
+      const encodedSubject = `=?utf-8?B?${base64Subject}?=`;
+      const base64Body = Buffer.from(body, "utf8").toString("base64");
+
+      const emailLines = [
+        `To: ${to}`,
+        `Subject: ${encodedSubject}`,
+        `MIME-Version: 1.0`,
+        "Content-Type: text/plain; charset=utf-8",
+        "",
+        base64Body,
+      ];
+      const rawEmail = emailLines.join("\r\n");
+      const encodedMessage = Buffer.from(rawEmail, "utf8")
+        .toString("base64")
+        .replace(/\+/g, "-")
+        .replace(/\//g, "_")
+        .replace(/=+$/, "");
+
+      const response = await gmail.users.messages.send({
+        userId: "me",
+        requestBody: { raw: encodedMessage },
+      });
+
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify({
+              success: true,
+              message: "Email send successfully",
+              messageId: response?.data?.id,
+              recipient: to,
+              subject,
+            }),
+          },
+        ],
+      };
+    } catch (err) {
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify({
+              success: false,
+              message: "Failed to send email",
+              error: err.message,
+            }),
+          },
+        ],
+      };
+    }
   },
 );
 

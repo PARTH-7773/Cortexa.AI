@@ -42,9 +42,10 @@ const createAgentGraph = async (agent = {}, userId) => {
 
   const webSearchMCPTool = findTool(mcpTools, [
     "cortexa_web_search",
+    "cortexa_send_email",
     "web_search",
   ]);
-
+  console.log("webSearchMCPTool", webSearchMCPTool);
   const finalTools = [];
   if (webSearchMCPTool) {
     finalTools.push(
