@@ -57,7 +57,7 @@ const agentChat = async (req, res) => {
         message: "Agent not found.",
       });
     }
-    const threadId = `${req.user?._id.toString()}:${existingAgent?._id}`
+    const threadId = `${req.user?._id.toString()}:${existingAgent?._id}`;
     const graph = await createAgentGraph(existingAgent, req.user._id);
     const result = await graph.invoke(
       {
@@ -84,4 +84,10 @@ const agentChat = async (req, res) => {
   }
 };
 
-export default { chat, agentChat };
+const resumeAgentChat = async (req, res) => {
+  try {
+    const { treadId, agent, decision } = req.body;
+  } catch (error) {}
+};
+
+export default { chat, agentChat, resumeAgentChat };

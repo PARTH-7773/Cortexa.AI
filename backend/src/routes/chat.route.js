@@ -5,5 +5,10 @@ const chatRouter = express.Router();
 
 chatRouter.post("/chat", authMiddleware, chatController.chat);
 chatRouter.post("/agent", authMiddleware, chatController.agentChat);
+chatRouter.post(
+  "/agent/resume",
+  authMiddleware,
+  chatController.resumeAgentChat,
+);
 
 export default chatRouter;

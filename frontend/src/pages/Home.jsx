@@ -849,7 +849,7 @@ function Home() {
                     <div
                       className={`max-w-[100%] rounded-2xl px-4 py-3 text-xs leading-relaxed sm:max-w-[100%] sm:text-sm ${
                         msg.role === "user"
-                          ? "bg-white font-medium text-zinc-950 shadow-[0_8px_28px_rgba(255,255,255,0.14)]"
+                          ? "bg-white font-medium text-zinc-950 max-w-[50%] shadow-[0_8px_28px_rgba(255,255,255,0.14)]"
                           : "liquid-card-subtle text-zinc-200"
                       }`}
                     >
