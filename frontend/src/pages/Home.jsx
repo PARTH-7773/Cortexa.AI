@@ -847,10 +847,10 @@ function Home() {
                     }`}
                   >
                     <div
-                      className={`max-w-[100%] rounded-2xl px-4 py-3 text-xs leading-relaxed sm:max-w-[100%] sm:text-sm ${
+                      className={`max-w-[100%] rounded-2xl px-4 py-3 text-xs leading-relaxed  sm:text-sm ${
                         msg.role === "user"
-                          ? "bg-white font-medium text-zinc-950 max-w-[50%] shadow-[0_8px_28px_rgba(255,255,255,0.14)]"
-                          : "liquid-card-subtle text-zinc-200"
+                          ? "bg-white font-medium text-zinc-950 md:max-w-[68%] max-sm:w-4/5 sm:max-w-[65%] flex-wrap shadow-[0_8px_28px_rgba(255,255,255,0.14)]"
+                          : "liquid-card-subtle text-zinc-200 sm:max-w-[100%]"
                       }`}
                     >
                       {msg.role === "assistant" ? (
