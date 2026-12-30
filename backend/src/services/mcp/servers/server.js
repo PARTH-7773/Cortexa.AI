@@ -190,6 +190,26 @@ server.registerTool(
   },
 );
 
+server.register("list_emails", {
+  description:
+    "List or Search emails from the authenticated user's Gmail accont",
+  inputSchema: z.object({
+    authToken: z.string().trim().min(1),
+    query: z
+      .string()
+      .trim()
+      .min(1, "Query cannot be empty")
+      .max(500, "Query cannot be longer than 500 characters")
+      .default("in:inbox"),
+    maxResults: z
+      .number()
+      .int()
+      .min(1, "Max results must be at least 1")
+      .max(100, "Max results cannot be more than 100")
+      .default(10),
+  }),
+});
+
 server.registerTool(
   "create_calender_event",
   {
@@ -258,7 +278,7 @@ server.registerTool(
           {
             type: "text",
             text: JSON.stringify({
-              success: true,
+              success: response.data.status === "confirmed",
               message: "Calendar event created successfully",
               event: {
                 id: response.data?.id,
