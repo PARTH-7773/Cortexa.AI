@@ -190,7 +190,7 @@ server.registerTool(
   },
 );
 
-server.register(
+server.registerTool(
   "list_emails",
   {
     description:
