@@ -380,6 +380,91 @@ server.registerTool(
   },
 );
 
+server.registerTool(
+  "list_calender_events",
+  {
+    description:
+      "Retrive events from the authenticated user's primary Google Calendar",
+    inputSchema: z.object({
+      authToken: z.string().trim().min(1),
+      timeMin: z.string().datetime({ offset: true }),
+      timeMax: z.string().datetime({ offset: true }),
+      maxResults: z
+        .number()
+        .int()
+        .min(1, "Must be at least 1")
+        .max(50, "Must be between 1 and 50")
+        .default(10),
+    }),
+  },
+  async ({ authToken, timeMin, timeMax, maxResults }) => {
+    try {
+      const userId = verifyAuthMCPToken(authToken);
+      const oauthClient = getGoogleAuthClient(userId, "google_calender");
+      const startDate = new Date(timeMin);
+      const endDate = new Date(timeMax);
+
+      if (endDate <= startDate) {
+        return {
+          content: [
+            {
+              type: "text",
+              text: "The event end time must be later than its start time ",
+            },
+          ],
+        };
+      }
+
+      const calender = google.calendar({ version: "v3", auth: oauthClient });
+      const response = await calender.events.list({
+        calendarId: "primary",
+        timeMin: startDate.toISOString(),
+        timeMax: endDate.toISOString(),
+        maxResults: maxResults,
+        singleEvents: true,
+        orderBy: "startTime",
+      });
+
+      const events = (response.data.items || []).map((event) => ({
+        id: event.id,
+        summary: event.summary,
+        description: event.description,
+        start: event.start?.dateTime || event.start?.date || null,
+        end: event.end?.dateTime || event.end?.date || null,
+        htmlLink: event.htmlLink || null,
+        status: event.status,
+      }));
+
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify({
+              success: true,
+              message: "Calendar events listed successfully",
+              count: events.length,
+              events: events,
+            }),
+          },
+        ],
+      };
+    } catch (err) {
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify({
+              success: false,
+              message: "Failed to list calendar events",
+              error: err.message,
+            }),
+          },
+        ],
+      };
+    }
+  },
+);
+
 const main = async () => {
   const transport = new StdioServerTransport();
   await server.connect(transport);
