@@ -191,7 +191,7 @@ server.registerTool(
 );
 
 server.registerTool(
-  "set_calendar_event",
+  "create_calender_event",
   {
     description:
       "Create an event in the authenticated user's primary Google Calendar. Resolve relative dates using current date. Default timezone: Asia/Kolkata.",
