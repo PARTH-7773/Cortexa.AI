@@ -244,10 +244,41 @@ server.register(
             to: getHeader(hearders, "To"),
             subject: getHeader(hearders, "Subject") || "(No Subject)",
             date: getHeader(hearders, "Date"),
+            snippet: message?.snippet || "",
+            unread: (message?.labelIds || []).includes("UNREAD"),
           };
         }),
       );
-    } catch (err) {}
+
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify({
+              success: true,
+              message: "Email listed successfully",
+              count: emails.length,
+              query: query,
+              nextPageToken: response.data.nextPageToken,
+              emails: emails,
+            }),
+          },
+        ],
+      };
+    } catch (err) {
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify({
+              success: false,
+              message: "Failed to list emails",
+              error: err.message,
+            }),
+          },
+        ],
+      };
+    }
   },
 );
 
