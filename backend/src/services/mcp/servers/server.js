@@ -143,6 +143,7 @@ server.registerTool(
         `Subject: ${encodedSubject}`,
         `MIME-Version: 1.0`,
         "Content-Type: text/plain; charset=utf-8",
+        "Content-Transfer-Encoding: base64",
         "",
         base64Body,
       ];
@@ -180,6 +181,104 @@ server.registerTool(
             text: JSON.stringify({
               success: false,
               message: "Failed to send email",
+              error: err.message,
+            }),
+          },
+        ],
+      };
+    }
+  },
+);
+
+server.registerTool(
+  "set_calendar_event",
+  {
+    description:
+      "Create an event in the authenticated user's primary Google Calendar. Resolve relative dates using current date. Default timezone: Asia/Kolkata.",
+    inputSchema: z.object({
+      authToken: z.string().trim().min(1),
+      summary: z.string().trim().min(1).max(200),
+      description: z.string().trim().max(500).optional(),
+      startDateTime: z.string().datetime({ offset: true }),
+      endDateTime: z.string().datetime({ offset: true }),
+      timeZone: z.string().trim().min(1).default("Asia/Kolkata"),
+    }),
+  },
+
+  async ({
+    authToken,
+    summary,
+    description,
+    startDateTime,
+    endDateTime,
+    timeZone,
+  }) => {
+    try {
+      const userId = verifyAuthMCPToken(authToken);
+      const oauthClient = await getGoogleAuthClient(userId, "google_calender");
+      const startDate = new Date(startDateTime);
+      const endDate = new Date(endDateTime);
+
+      if (endDate <= startDate) {
+        return {
+          content: [
+            {
+              type: "text",
+              text: "The event end time must be later than its start time.",
+            },
+          ],
+        };
+      }
+
+      if (startDate <= new Date()) {
+        return {
+          content: [
+            {
+              type: "text",
+              text: "The event start time must be in the future.",
+            },
+          ],
+        };
+      }
+      const calender = google.calendar({ version: "v3", auth: oauthClient });
+      const response = await calender.events.insert({
+        calendarId: "primary",
+        requestBody: {
+          summary,
+          ...(description ? { description } : {}),
+          start: { dateTime: startDate.toISOString(), timeZone },
+          end: { dateTime: endDate.toISOString(), timeZone },
+        },
+      });
+
+      console.error("Google Calender Event Response: ", response.data);
+
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify({
+              success: true,
+              message: "Calendar event created successfully",
+              event: {
+                id: response.data?.id,
+                summary: response.data?.summary,
+                start: response.data?.start,
+                end: response.data?.end,
+                htmlLink: response.data?.htmlLink,
+              },
+            }),
+          },
+        ],
+      };
+    } catch (err) {
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify({
+              success: false,
+              message: "Failed to set calendar event",
               error: err.message,
             }),
           },

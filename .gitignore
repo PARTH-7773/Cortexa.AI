@@ -19,6 +19,7 @@ node_modules/
 # Firebase & Cloud Credentials
 serviceAccountKey.json
 REAL-firebase.js
+ai-server.js
 **/serviceAccountKey.json
 firebase-adminsdk*.json     
 **/firebase-adminsdk*.json
