@@ -3,6 +3,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
 import { TavilySearch } from "@langchain/tavily";
 import mongoose from "mongoose";
+import { google } from "googleapis";
 
 import config from "../../../config/ENV.config.js";
 import connectDB from "../../../config/db.config.js";
@@ -10,7 +11,6 @@ import { verifyAuthMCPToken } from "../../../utils/mcpAuth.js";
 import Integration from "../../../models/integration.model.js";
 import { decrypt } from "../../../utils/encrypt-decrypt.js";
 import { createGoogleOAuthClient } from "../../../config/googleOAuth.js";
-import { google } from "googleapis";
 
 // import { fileURLToPath } from "node:url";
 // import path from "node:path";
@@ -190,25 +190,66 @@ server.registerTool(
   },
 );
 
-server.register("list_emails", {
-  description:
-    "List or Search emails from the authenticated user's Gmail accont",
-  inputSchema: z.object({
-    authToken: z.string().trim().min(1),
-    query: z
-      .string()
-      .trim()
-      .min(1, "Query cannot be empty")
-      .max(500, "Query cannot be longer than 500 characters")
-      .default("in:inbox"),
-    maxResults: z
-      .number()
-      .int()
-      .min(1, "Max results must be at least 1")
-      .max(100, "Max results cannot be more than 100")
-      .default(10),
-  }),
-});
+server.register(
+  "list_emails",
+  {
+    description:
+      "List or Search emails from the authenticated user's Gmail accont",
+    inputSchema: z.object({
+      authToken: z.string().trim().min(1),
+      query: z
+        .string()
+        .trim()
+        .min(1, "Query cannot be empty")
+        .max(500, "Query cannot be longer than 500 characters")
+        .default("in:inbox"),
+      maxResults: z
+        .number()
+        .int()
+        .min(1, "Max results must be at least 1")
+        .max(25, "Max results cannot be more than 100")
+        .default(10),
+    }),
+  },
+  async ({ authToken, query, maxResults }) => {
+    try {
+      const userId = verifyAuthMCPToken(authToken);
+      const oauthClient = await getGoogleAuthClient(userId, "gmail");
+
+      const gmail = google.gmail({ version: "v1", auth: oauthClient });
+
+      const response = await gmail.users.messages.list({
+        userId: "me",
+        q: query,
+        maxResults: maxResults,
+      });
+
+      const messageRef = response.data.messages || [];
+
+      const emails = new Promise.all(
+        messageRef.map(async (ref) => {
+          const res = await gmail.users.messages.get({
+            id: ref.id,
+            userId: "me",
+            format: "metadata",
+            metadataHeaders: ["From", "To", "Subject", "Date"],
+          });
+          const message = res.data;
+          const hearders = res.payload?.headers || [];
+
+          return {
+            id: message.id,
+            threadId: message.threadId,
+            from: getHeader(hearders, "From"),
+            to: getHeader(hearders, "To"),
+            subject: getHeader(hearders, "Subject") || "(No Subject)",
+            date: getHeader(hearders, "Date"),
+          };
+        }),
+      );
+    } catch (err) {}
+  },
+);
 
 server.registerTool(
   "create_calender_event",
