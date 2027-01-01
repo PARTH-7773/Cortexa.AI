@@ -11,6 +11,7 @@ import config from "../../config/ENV.config.js";
 import { getMcpTools } from "../mcp/mcp-adapter.js";
 import { limitMessageContext } from "../../utils/limitMessageContext.js";
 import { createAuthMCPToken } from "../../utils/mcpAuth.js";
+import { generateCaption } from "../../utils/caption-generater.js";
 
 const mongoClient = new MongoClient(config.MONGO_URL);
 const checkpointer = new MongoDBSaver({
@@ -92,6 +93,10 @@ const createAgentGraph = async (agent = {}, userId) => {
   ]);
   const listCalenderEventsMCPTool = findTool(mcpTools, [
     "cortexa_list_calender_events",
+  ]);
+  const publishInstagramImageMCPTool = findTool(mcpTools, [
+    "cortexa_publish_instagram_post",
+    "publish_instagram_post",
   ]);
 
   const finalTools = [];
@@ -420,6 +425,87 @@ const createAgentGraph = async (agent = {}, userId) => {
     );
   }
 
+  if (publishInstagramImageMCPTool) {
+    finalTools.push(
+      new DynamicStructuredTool({
+        name: "publish_instagram_post",
+        description: `
+              Publish a post to instagram on behalf of the authenticated user connect instagram account.  
+              Use this tool ONLY when the explicitly requests an Instagram Post or asks to publish an image on instagram.
+              
+              Example:
+              - User: "Post this image on instagram"
+              - User: "Publish this image on instagram"
+              - User: "Post this on Instagram"
+              - User: "Publish this image with a caption."
+              - User: "Publish this image with a caption and hashtags."
+              - User: "Publish this image on Instagram with a caption and hashtags."
+              - User: "Post this image with a caption on Insta."
+
+              Do NOT use this tool when:
+              - The user does not explicitly ask to publish an Instagram Post
+              - The user does not explicitly ask to publish an image on Instagram
+              - The user only upload an image.
+              - The user asks what an image contains.
+              - The user asks explain and analyse the image.
+              - The user ask for image caption.
+              - The user ask for image hashtags.
+              - The user ask to describe the image.
+
+              Requirements:
+              - imageUrl must be a public HTTPS URL.
+              - Generate the caption of one is not provided.
+              - The application requires explicit user approval before publishing.
+              - Never claim success unless publishing is confirmed by the tool.`,
+        schema: z.object({
+          imageUrl: z
+            .url()
+            .refine((url) => url.startsWith("https://"), {
+              message: "Image URL must start with https://",
+            })
+            .describe("Public HTTPS image URL from Cloudinary"),
+          caption: z
+            .string()
+            .optional()
+            .describe("Optional caption for the image"),
+        }),
+        func: async ({ imageUrl, caption }) => {
+          try {
+            let finalCaption = "";
+            const authToken = createAuthMCPToken(userId);
+
+            if (!caption) {
+              finalCaption = await generateCaption(imageUrl);
+            } else {
+              finalCaption = caption;
+            }
+
+            const result = await publishInstagramImageMCPTool.invoke({
+              authToken,
+              imageUrl,
+              caption: finalCaption,
+            });
+            console.log(`[publish_instagram_post]: ${result}`);
+            const output = normalizeMCPToolOutput(
+              result,
+              "Empty response from publish_instagram_post MCP tool",
+            );
+            console.log(
+              `[publish_instagram_post - normalized output]: ${output}`,
+            );
+            return output;
+          } catch (err) {
+            console.log("publish_instagram_post MCP error:", err);
+            return JSON.stringify({
+              success: false,
+              error: `Publish instagram post failed: ${err.message}`,
+              message: "Unable to publish instagram post",
+            });
+          }
+        },
+      }),
+    );
+  }
   console.log(
     "MCP tools available:",
     finalTools.map((tool) => tool.name),
