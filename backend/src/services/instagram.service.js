@@ -13,8 +13,14 @@ async function getInstagramConnection(userId) {
     userId,
     provider: "instagram",
     status: "connected",
+    $or: [
+      { services: "instagram" },
+      { services: "instagram_publish" },
+      { services: { $exists: false } },
+      { services: { $size: 0 } },
+    ],
   }).select(
-    "+tokens.accessToken +tokens.expiresAt +metadata.igUserId +metadata.instagramAccountId +metadata.username",
+    "+tokens.accessToken +tokens.refreshToken +tokens.expiresAt +metadata.igUserId +metadata.instagramAccountId +metadata.username",
   );
 
   if (!connection) {
