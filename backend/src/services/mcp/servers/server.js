@@ -243,7 +243,7 @@ server.registerTool(
             metadataHeaders: ["From", "To", "Subject", "Date"],
           });
           const message = res.data;
-          const hearders = res.payload?.headers || [];
+          const hearders = message?.payload?.headers || [];
 
           return {
             id: message.id,
@@ -465,6 +465,38 @@ server.registerTool(
               success: false,
               message: "Failed to list calendar events",
               error: err.message,
+            }),
+          },
+        ],
+      };
+    }
+  },
+);
+
+server.registerTool(
+  "publish_instagram_post",
+  {
+    description: `Publish an image to the authenticated user's connected Instgram account`,
+    inputSchema: z.object({
+      authToken: z.string().trim().min(1),
+      imageUrl: z
+        .string()
+        .url()
+        .refine((url) => url.startsWith("https://")),
+      caption: z.string().trim().max(2200).optional(),
+    }),
+  },
+  async ({ authToken, imageUrl, caption }) => {
+    try {
+    } catch (error) {
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify({
+              success: false,
+              message: "Failed to post on Instagram",
+              error: error.message,
             }),
           },
         ],
