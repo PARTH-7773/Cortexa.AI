@@ -6,6 +6,7 @@ const requiredKeys = [
   "MONGO_URL",
   "JWT_SECRET",
   "GROQ_API_KEY",
+  "GOOGLE_API_KEY",
   "TAVILY_API_KEY",
   "GOOGLE_CLIENT_ID",
   "GOOGLE_CLIENT_SECRET",
@@ -18,6 +19,7 @@ const requiredKeys = [
   "INSTAGRAM_GRAPH_VERSION",
   "MCP_AUTH_SECRET",
 ];
+
 for (const key of requiredKeys) {
   if (!process.env[key]) {
     throw new Error(`${key} is missing in environment variables.`);
@@ -30,6 +32,7 @@ const config = {
   MONGO_URL: process.env.MONGO_URL,
   JWT_SECRET: process.env.JWT_SECRET,
   GROQ_API_KEY: process.env.GROQ_API_KEY,
+  GOOGLE_API_KEY: process.env.GOOGLE_API_KEY,
   TAVILY_API_KEY: process.env.TAVILY_API_KEY,
   GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID,
   GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET,
