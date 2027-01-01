@@ -488,6 +488,14 @@ server.registerTool(
   },
   async ({ authToken, imageUrl, caption }) => {
     try {
+      const userId = verifyAuthMCPToken(authToken);
+
+      const integration = await Integration.findOne({
+        userId,
+        provider: "instagram",
+        status: "connected",
+        services: { $elemMatch: { service_type: "instagram" } },
+      });
     } catch (error) {
       return {
         content: [
