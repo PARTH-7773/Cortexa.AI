@@ -103,3 +103,62 @@ export async function createCalendarEvent(
     status: res.data.status,
   };
 }
+
+export async function listCalendarEvents(
+  userId,
+  { timeMin, timeMax, maxResults = 10, timeZone = "Asia/Kolkata" } = {},
+) {
+  const calendar = await getAuthorizedCalendarClient(userId);
+
+  const params = {
+    calendarId: "primary",
+    maxResults: Math.min(Math.max(Number(maxResults) || 10, 1), 50),
+    singleEvents: true,
+    orderBy: "startTime",
+    timeZone,
+  };
+
+  if (timeMin) {
+    const start = new Date(timeMin);
+    if (Number.isNaN(start.getTime())) {
+      throw new Error("Invalid timeMin ISO 8601 date-time");
+    }
+    params.timeMin = start.toISOString();
+  }
+
+  if (timeMax) {
+    const end = new Date(timeMax);
+    if (Number.isNaN(end.getTime())) {
+      throw new Error("Invalid timeMax ISO 8601 date-time");
+    }
+    params.timeMax = end.toISOString();
+  }
+
+  if (params.timeMin && params.timeMax && params.timeMax <= params.timeMin) {
+    throw new Error("timeMax must be later than timeMin");
+  }
+
+  const res = await calendar.events.list(params);
+  const items = res.data.items || [];
+
+  const events = items.map((event) => ({
+    id: event.id,
+    summary: event.summary || "(No Title)",
+    description: event.description || "",
+    location: event.location || "",
+    start: event.start?.dateTime || event.start?.date || null,
+    end: event.end?.dateTime || event.end?.date || null,
+    htmlLink: event.htmlLink || null,
+    status: event.status || "confirmed",
+    attendees: (event.attendees || []).map((a) => ({
+      email: a.email,
+      responseStatus: a.responseStatus,
+    })),
+  }));
+
+  return {
+    count: events.length,
+    nextPageToken: res.data.nextPageToken || null,
+    events,
+  };
+}
