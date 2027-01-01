@@ -4,6 +4,7 @@ import { z } from "zod";
 import { TavilySearch } from "@langchain/tavily";
 import mongoose from "mongoose";
 import { google } from "googleapis";
+import axios from "axios";
 
 import config from "../../../config/ENV.config.js";
 import connectDB from "../../../config/db.config.js";
@@ -494,8 +495,92 @@ server.registerTool(
         userId,
         provider: "instagram",
         status: "connected",
-        services: { $elemMatch: { service_type: "instagram" } },
-      });
+        $or: [
+          { services: "instagram" },
+          { services: "instagram_publish" },
+          { services: { $exists: false } },
+          { services: { $size: 0 } },
+        ],
+      }).select(
+        "+tokens.accessToken +tokens.expiresAt +providerAccountId +account.username ",
+      );
+
+      if (
+        !integration?.tokens?.accessToken ||
+        !integration?.providerAccountId
+      ) {
+        throw new Error(
+          "Instgram is not connected or its access token is unavailable",
+        );
+      }
+
+      const access_token = decrypt(integration?.tokens?.accessToken);
+      const GRAPH_VERSION = config.GRAPH_VERSION;
+      const graphUrl = `https://instagram.com${GRAPH_VERSION}`;
+
+      const response = await axios.post(
+        `${graphUrl}/${integration.providerAccountId}/media`,
+        null,
+        {
+          params: { imag_url: imageUrl, caption, access_token: access_token },
+        },
+      );
+      console.log("Instagram Media Creation Response: ", response);
+      const creationId = response.data?.id;
+      let isReady = false;
+      for (let attempt = 0; attempt < 10; attempt++) {
+        const statusResponse = await axios.post(
+          `${graphUrl}/${creationId}`,
+          null,
+          {
+            params: { fields: "status_code", access_token: access_token },
+          },
+        );
+
+        if (statusResponse.data.status_code === "FINISHED") {
+          isReady = true;
+          break;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 3000));
+      }
+
+      if (!isReady) {
+        return {
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify({
+                success: false,
+                message:
+                  "Instagram media processing timeout, Please try again later.",
+              }),
+            },
+          ],
+        };
+      }
+
+      const publishResponse = await axios.post(
+        `${graphUrl}/${integration.providerAccountId}/media_publish`,
+        null,
+        {
+          params: { creation_id: creationId, access_token: access_token },
+        },
+      );
+
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify({
+              success: true,
+              message: "Instagram post published successfully",
+              mediaId: publishResponse.data?.id,
+              caption: caption || null,
+              permalink: publishResponse.data?.permalink || null,
+            }),
+          },
+        ],
+      };
     } catch (error) {
       return {
         content: [
